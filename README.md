@@ -1,3 +1,7 @@
+<div align="center">
+  <img src=".github/assets/logo.png" alt="ADK Agent Template Logo" width="200"/>
+</div>
+
 <h3 align="center">ADK Agent Template</h3>
 
 <div align="center">
