@@ -1,132 +1,142 @@
 # Architecture
 
-## Overview
+This template follows hexagonal architecture with clear layer separation, adapted for ADK 2.0's new orchestration primitives.
 
-This template follows hexagonal architecture with clear layer separation and ADK framework conventions.
-
-## Layer Structure
+## Layer structure
 
 ```
-┌─────────────────────────────────────┐
-│  Presentation (main.py, routes/)    │  HTTP interface
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│  Presentation (main.py, application.py)         │  FastAPI + ADK
+└─────────────────────────────────────────────────┘
              ↓
-┌─────────────────────────────────────┐
-│  Application (services/)             │  Business logic
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│  Application (services/)                         │  Pure Python business logic
+└─────────────────────────────────────────────────┘
              ↓
-┌─────────────────────────────────────┐
-│  Domain (components/agents/)         │  Agent definitions
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│  Domain (components/agents, subagents,           │  ADK 2.0 primitives
+│          nodes, schemas)                         │
+└─────────────────────────────────────────────────┘
              ↓
-┌─────────────────────────────────────┐
-│  Infrastructure (config/, utils/)    │  Configuration, logging
-└─────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│  Infrastructure (config/, utils/)                │  Configuration, logging, errors
+└─────────────────────────────────────────────────┘
 ```
 
-## Key Decisions
+**Dependency direction is strictly outer → inner.** `services/` has no ADK imports; that's enforceable by lint or by a simple grep in CI.
 
-### 1. Component-Based Organization
+## Key decisions
+
+### 1. `Workflow` as the root agent
+
+The top-level export `root_agent` is an ADK 2.0 `Workflow`, not an `LlmAgent`. The `Workflow` explicitly defines the flow of the agent as a graph of nodes and edges.
+
+**Why:** orchestration logic is code, not a prompt. It's unit-testable, legible, and doesn't drift with model behaviour.
+
+### 2. Component-based organisation with subagents split out
 
 ```
 components/
-├── agents/      # ADK auto-detects subfolders
-├── tools/       # Custom Python + MCP servers
-└── callbacks/   # Lifecycle hooks
+├── agents/         # ADK auto-detects subfolders (only the root lives here)
+│   └── root/
+├── subagents/      # LlmAgents used inside the workflow (NOT auto-detected)
+├── nodes/          # deterministic function nodes (NOT auto-detected)
+├── schemas/        # Pydantic I/O between nodes
+├── tools/          # custom + MCP
+└── callbacks/      # lifecycle hooks
 ```
 
-**Why:** Clear separation, ADK conventions, scalability.
+**Why:** ADK's filesystem-based discovery scans only `components/agents/`. Everything the workflow *composes* must live outside that folder to avoid being double-registered as independent root agents.
 
-### 2. Services Layer Separation
+### 3. Services layer separation
 
-Business logic lives in `services/`, ADK adapters in `tools/`.
+Business logic lives in `services/`, ADK adapters in `tools/`. Unchanged from the v1 template — graph workflows don't change this seam.
 
 **Benefits:**
 - Framework-independent business logic
 - Testable without ADK overhead
-- Reusable across contexts
+- Reusable across contexts (CLI, background jobs)
 
-### 3. Pydantic Settings
+### 4. Pydantic schemas on every structured boundary
 
-Environment-driven configuration with type safety and validation.
+Any node output consumed by a downstream LLM agent defines a `BaseModel`. The classifier's `output_schema=Classification` is validated by the runtime before `dispatcher` ever sees the value.
 
-**Why:** Type safety, automatic .env loading, clear defaults.
+**Why:** turns string-passing between nodes into typed-passing. Fewer parse bugs. Clearer tests.
 
-### 4. Jinja2 Instructions
+### 5. Pydantic settings
 
-Templates with frontmatter metadata for agent instructions.
+Environment-driven configuration with type safety and validation. Unchanged from v1.
 
-**Why:** Separates content from code, supports variables, version control friendly.
+### 6. Jinja2 instructions
 
-### 5. Error Hierarchy
+One template per specialist prompt (`classifier_instruction.j2`, `calculator_instruction.j2`, `time_instruction.j2`). Frontmatter for metadata. Unchanged from v1 in mechanism, just split by specialist.
 
-Custom exceptions with automatic HTTP status mapping.
+### 7. Error hierarchy
 
-```python
-class AppError(Exception):
-    error_code: ErrorCode
-    status_code: int  # Auto-mapped
-    message: str
-    details: dict
-```
+`AppError` base with auto HTTP mapping. Added `WorkflowError` (code `2001`) for orchestration failures that aren't tool or input errors.
 
-## File Organization
+## File organisation
 
-### Root Agent Pattern
+### Root workflow
 
 ```
 components/agents/root/
 ├── __init__.py
-└── agent.py  # Must export 'root_agent' variable
+└── agent.py        # root_agent = Workflow(...)
 ```
 
-**Critical:** Variable name must match folder name for ADK auto-detection.
+**Critical:** the module-level variable MUST be named `root_agent` (matches the parent folder) for ADK auto-discovery.
 
-### Tools Structure
-
-```
-components/tools/
-├── custom/      # Python functions
-│   └── example_tool.py
-└── mcp/         # MCP server integrations
-```
-
-### Services Structure
+### Subagents (not auto-discovered)
 
 ```
-services/
-├── calculator_service.py  # Pure Python
-└── time_service.py        # No ADK dependencies
+components/subagents/
+├── __init__.py            # re-exports the agents used in the workflow
+├── classifier.py
+├── calculator_agent.py
+└── time_agent.py
 ```
 
-## Configuration Flow
+### Function nodes (not auto-discovered)
+
+```
+components/nodes/
+├── __init__.py
+├── dispatcher.py   # Event(route=...)
+├── apology.py      # canned UNKNOWN branch
+└── formatter.py    # final Event(message=...)
+```
+
+### Schemas
+
+```
+components/schemas/
+├── __init__.py
+└── request.py      # Classification, FinalResponse
+```
+
+## Configuration flow
 
 1. Environment variables (highest priority)
-2. `.env` file (auto-loaded if not Docker)
-3. Default values in `settings.py`
+2. `.env` file (auto-loaded when `DOCKER_ENV` is not set)
+3. Defaults in `settings.py`
 
-## Error Handling
+## Testing strategy
 
-```python
-# Service raises standard exceptions
-raise ValueError("Division by zero")
+| Layer | Test style | Speed | Notes |
+|---|---|---|---|
+| `services/` | Pure unit | Fast | No ADK imports |
+| `components/nodes/` | Pure unit | Fast | Direct `Event` assertions |
+| `components/tools/` | Integration | Fast | Mock `ToolContext` via fixture |
+| `components/subagents/` | Instance/type | Fast | Assert mode, schema, tools |
+| `components/agents/root/` | Composition | Fast | Assert workflow shape, edges, nodes |
 
-# Tool wraps as ToolExecutionError
-raise ToolExecutionError(
-    message=str(e),
-    details={"operation": "divide", "a": 10, "b": 0}
-)
-```
+End-to-end "actually run the agent" tests are intentionally out of scope for unit tests — use ADK's dev UI (`just api`) or an eval harness.
 
-## Testing Strategy
+## Design principles
 
-- **Services:** Fast unit tests, no ADK
-- **Tools:** Integration tests with mocked ToolContext
-- **Agent:** End-to-end tests via API
-
-## Design Principles
-
-1. **Dependency Direction:** Outer → Inner layers only
-2. **Framework Independence:** Business logic has no ADK imports
-3. **Type Safety:** Enums for operations, Pydantic for config
-4. **Clear Boundaries:** Each layer has single responsibility
+1. **Dependency direction:** outer → inner.
+2. **Framework independence:** business logic has no ADK imports.
+3. **Type safety:** enums in services, Pydantic everywhere on the graph.
+4. **Explicit over implicit:** mode on every subagent, route keys spelled out in dict edges, no "the prompt will figure it out".
+5. **One responsibility per node:** classifier classifies, dispatcher routes, formatter formats. Don't merge them.

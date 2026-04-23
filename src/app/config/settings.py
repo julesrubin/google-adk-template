@@ -11,33 +11,27 @@ from app.utils.error import ConfigurationError
 
 
 class Settings(BaseSettings):
-    """
-    Application settings with environment variable support.
-
-    Configuration is loaded from:
-    1. Environment variables
-    2. .env file (in non-Docker environments)
-    3. Default values defined below
-
-    All settings are type-safe and validated by Pydantic.
-    """
+    """Application settings loaded from environment / .env / defaults."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,
     )
 
-    # Auto-load .env file in non-Docker environments
+    # Auto-load .env in non-Docker environments
     if not os.getenv("DOCKER_ENV"):
         load_dotenv(find_dotenv(".env"))
 
     # Application metadata
     APP_NAME: str = Field(
-        default="ADK Agent Template",
+        default="ADK 2.0 Agent Template",
         description="Application name displayed in API documentation",
     )
     APP_DESCRIPTION: str = Field(
-        default="Production-ready ADK agent template with best practices",
+        default=(
+            "Production-ready ADK 2.0 agent template with graph workflows "
+            "and collaborative agents"
+        ),
         description="Application description for API documentation",
     )
     APP_VERSION: str = Field(
@@ -45,23 +39,14 @@ class Settings(BaseSettings):
         description="Application version",
     )
     PROJECT_NAME: str = Field(
-        default="adk-agent-template",
+        default="adk2-agent-template",
         description="Project identifier used in paths and naming",
     )
 
     # Server configuration
-    HOST: str = Field(
-        default="0.0.0.0",
-        description="Server host address (0.0.0.0 for all interfaces)",
-    )
-    PORT: int = Field(
-        default=8000,
-        description="Server port",
-    )
-    DEBUG: bool = Field(
-        default=False,
-        description="Enable debug mode (disable in production)",
-    )
+    HOST: str = Field(default="0.0.0.0")
+    PORT: int = Field(default=8000)
+    DEBUG: bool = Field(default=False)
 
     # Logging configuration
     LOG_LEVEL: str = Field(
@@ -72,26 +57,24 @@ class Settings(BaseSettings):
     # Agent configuration
     AGENT_NAME: str = Field(
         default="template_agent",
-        description="Primary agent name",
+        description="Primary agent / workflow name",
     )
     MODEL: str = Field(
         default="gemini-2.5-flash",
-        description="AI model to use for the agent",
+        description="AI model used by LLM subagents",
     )
 
-    # Agent directory (computed from project structure)
     @property
     def AGENT_DIR(self) -> str:  # noqa: N802
-        """Get the absolute path to the agents directory."""
+        """Absolute path to the agents directory scanned by ADK."""
         return str(Path(__file__).parent.parent / "components" / "agents")
 
-    # Instructions directory (computed from project structure)
     @property
     def INSTRUCTIONS_DIR(self) -> str:  # noqa: N802
-        """Get the absolute path to the instructions templates directory."""
+        """Absolute path to the Jinja2 instruction templates directory."""
         return str(Path(__file__).parent.parent / "instructions" / "templates")
 
-    # Google Cloud Platform configuration (required for Vertex AI)
+    # GCP / Vertex AI (required)
     GOOGLE_GENAI_USE_VERTEXAI: bool = Field(
         description="Enable Vertex AI for Google Generative AI (required)",
     )
@@ -103,13 +86,9 @@ class Settings(BaseSettings):
     )
 
     # Session management
-    USER_ID: str = Field(
-        default="api_user",
-        description="Default user ID for session management",
-    )
+    USER_ID: str = Field(default="api_user")
 
 
-# Singleton settings instance with error handling
 try:
     settings = Settings()
 except ValidationError as e:

@@ -1,4 +1,4 @@
-"""Time service - Business logic for time operations."""
+"""Time service — pure Python, no ADK imports."""
 
 import logging
 from datetime import datetime
@@ -8,22 +8,16 @@ logger = logging.getLogger(__name__)
 
 
 class TimeClient:
-    """Time client for time-related operations."""
+    """Business logic for time-related queries."""
 
-    def get_current_time_info(self, timezone_name: str = None) -> dict:
-        """
-        Get current time information.
+    def get_current_time_info(self, timezone_name: str | None = None) -> dict:
+        """Return UTC time with a timezone label.
 
-        Args:
-            timezone_name: Optional timezone name (e.g., "UTC", "America/New_York")
-
-        Returns:
-            dict: Current time information
+        A real implementation would use ``zoneinfo`` for proper conversion;
+        kept simple here to keep the architecture pattern in focus.
         """
         logger.debug(f"Getting current time for timezone: {timezone_name or 'UTC'}")
 
-        # For simplicity, we'll just return UTC time
-        # In production, use pytz or zoneinfo for proper timezone handling
         now = datetime.now(dt_timezone.utc)
 
         return {
@@ -34,5 +28,4 @@ class TimeClient:
         }
 
 
-# Singleton instance for convenience
 time_client = TimeClient()

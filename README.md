@@ -1,178 +1,150 @@
-<div align="center">
-  <img src=".github/assets/logo.png" alt="ADK Agent Template Logo" width="200"/>
-</div>
+# ADK 2.0 Agent Template
 
-<h3 align="center">ADK Agent Template</h3>
+Production-ready template for building Google ADK 2.0 agents. Opinionated around **graph workflows**, **collaborative agents with modes**, and **typed schemas** — the primitives introduced in ADK 2.0 Beta.
 
-<div align="center">
+It's the ADK 1.x template reworked for the new orchestration model, not a fresh take on project layout. If you used the v1 template, almost everything here will look familiar; the interesting changes are in `components/agents/root/agent.py` (the root is now a `Workflow`), plus the new `subagents/`, `nodes/`, and `schemas/` directories.
 
-[![Tests](https://github.com/julesrubin/google-adk-template/actions/workflows/tests.yml/badge.svg)](https://github.com/julesrubin/google-adk-template/actions/workflows/tests.yml)
-[![Lint](https://github.com/julesrubin/google-adk-template/actions/workflows/lint.yml/badge.svg)](https://github.com/julesrubin/google-adk-template/actions/workflows/lint.yml)
-[![Docker](https://github.com/julesrubin/google-adk-template/actions/workflows/docker.yml/badge.svg)](https://github.com/julesrubin/google-adk-template/actions/workflows/docker.yml)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+> ⚠️ ADK 2.0 is in Beta. Import paths and signatures may shift before GA. This template pins `google-adk>=2.0.0b1` and uses only the APIs documented in the ADK 2.0 docs. Verify against <https://adk.dev/api-reference/python/> if something fails to import.
 
-</div>
+## What this template demonstrates
 
----
+The sample agent routes an incoming user request through a small graph:
 
-<p align="center">Production-ready template for building Google ADK agents with clean architecture and best practices.
-    <br>
-</p>
+```
+START
+  │
+  ▼
+classifier  (LlmAgent, mode=single_turn)
+  │  emits category ∈ {"math", "time", "unknown"}
+  ▼
+dispatcher  (function node → Event(route=...))
+  │
+  ├── "math"    → calculator_agent  (LlmAgent, mode=task, calculate tool)
+  ├── "time"    → time_agent        (LlmAgent, mode=task, get_current_time tool)
+  └── "unknown" → apology           (function node)
+  │
+  ▼
+formatter   (function node → final user-facing message)
+```
 
-## 📝 Table of Contents
+Primitives covered:
 
-- [📝 Table of Contents](#-table-of-contents)
-- [🧐 About ](#-about-)
-- [🏁 Getting Started ](#-getting-started-)
-  - [Prerequisites](#prerequisites)
-  - [Installing](#installing)
-  - [Running](#running)
-- [🎈 Usage ](#-usage-)
-  - [Basic Agent Structure](#basic-agent-structure)
-  - [Services Layer Pattern](#services-layer-pattern)
-- [🔧 Running Tests ](#-running-tests-)
-- [🚀 Deployment ](#-deployment-)
-  - [Docker](#docker)
-- [⛏️ Built Using ](#️-built-using-)
-- [📚 Documentation ](#-documentation-)
-- [✍️ Authors ](#️-authors-)
-- [Project Structure](#project-structure)
+- `Workflow(edges=[...])` as the root agent
+- Typed I/O with Pydantic `input_schema` / `output_schema`
+- Conditional routing via `Event(route=...)` + dict edges
+- Collaborative agents with `mode="task"` and `mode="single_turn"`
+- Function nodes for deterministic (non-LLM) steps
+- Tool-layer / service-layer separation preserved from v1
+- Callbacks, error hierarchy, Jinja2 instructions, logging — unchanged from v1
 
-## 🧐 About <a name = "about"></a>
-
-This template provides a well-architected foundation for building Google ADK (Agent Development Kit) agents. It demonstrates clean separation between business logic and framework adapters, comprehensive error handling, and production-ready patterns.
-
-**Key Features:**
-- Clean hexagonal architecture with services layer
-- Type-safe operations using enums
-- Comprehensive testing with 83% coverage
-- Docker deployment support
-- Environment-driven configuration
-
-## 🏁 Getting Started <a name = "getting_started"></a>
+## Getting started
 
 ### Prerequisites
 
 - Python 3.12+
-- [UV package manager](https://github.com/astral-sh/uv)
-- Google Cloud Project with Vertex AI enabled
+- [UV](https://github.com/astral-sh/uv)
+- Google Cloud Project with Vertex AI enabled (or a Gemini API key for non-Vertex)
 
-### Installing
+### Install
 
 ```bash
-# Install dependencies
-uv sync
-
-# Configure environment
+just install
 cp .env.example .env
 # Edit .env with your GCP project details
 ```
 
-Required environment variables:
+Required env vars:
+
 ```bash
 GOOGLE_GENAI_USE_VERTEXAI=true
 GOOGLE_CLOUD_PROJECT=your-gcp-project
 GOOGLE_CLOUD_LOCATION=us-central1
 ```
 
-### Running
+### Run
 
 ```bash
-cd src
-uv run uvicorn app.main:app --reload
+just api     # FastAPI + ADK dev UI with hot reload
 ```
 
-Access the agent:
-- Web UI: http://localhost:8000
-- API Docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
+Endpoints:
+- Web UI:      http://127.0.0.1:8000
+- API docs:    http://127.0.0.1:8000/docs
+- Health:      http://127.0.0.1:8000/health
 
-## 🎈 Usage <a name="usage"></a>
-
-### Basic Agent Structure
-
-```python
-# components/agents/root/agent.py
-root_agent = LlmAgent(
-    name=settings.AGENT_NAME,
-    model=settings.MODEL,
-    instruction=SINGLE_AGENT_INSTRUCTION,
-    tools=[calculate_tool, get_current_time_tool],
-    before_agent_callback=log_agent_start,
-    after_agent_callback=log_agent_end,
-)
-```
-
-### Services Layer Pattern
-
-Separate business logic from ADK adapters:
-
-```python
-# services/calculator_service.py (Pure Python)
-def calculate(operation: Operation, a: float, b: float) -> dict:
-    return {"result": operations[operation](a, b)}
-
-# tools/custom/example_tool.py (ADK Adapter)
-def calculate(operation: Operation, a: float, b: float, tool_context: ToolContext):
-    return calculator_client.calculate(operation, a, b)
-```
-
-## 🔧 Running Tests <a name = "tests"></a>
+### Test
 
 ```bash
-# Run all tests with coverage
 just test
-
-# Or using uv directly
-uv run pytest --cov=app
 ```
 
-All 159 tests pass with 83% coverage.
-
-## 🚀 Deployment <a name = "deployment"></a>
-
-### Docker
+### Build & run in Docker
 
 ```bash
-# Build image
-docker build -t adk-agent-template .
-
-# Run container
-docker run -p 8000:8000 \
-  -e GOOGLE_GENAI_USE_VERTEXAI=true \
-  -e GOOGLE_CLOUD_PROJECT=your-project \
-  -e GOOGLE_CLOUD_LOCATION=us-central1 \
-  adk-agent-template
+just build
+just run
 ```
 
-## ⛏️ Built Using <a name = "built_using"></a>
-
-- [Google ADK](https://github.com/google/adk) - Agent Development Kit
-- [FastAPI](https://fastapi.tiangolo.com/) - Web Framework
-- [Pydantic](https://pydantic.dev/) - Data Validation
-- [Uvicorn](https://www.uvicorn.org/) - ASGI Server
-- [Pytest](https://pytest.org/) - Testing Framework
-
-## 📚 Documentation <a name = "documentation"></a>
-
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - Architecture decisions and patterns
-- **[SERVICES_VS_TOOLS.md](docs/SERVICES_VS_TOOLS.md)** - Hexagonal architecture pattern
-- **[TOOL_GUIDELINES.md](docs/TOOL_GUIDELINES.md)** - MCP vs custom tools guide
-
-## ✍️ Authors <a name = "authors"></a>
-
-- Jules Rubin
-
-## Project Structure
+## Project structure
 
 ```
 src/app/
 ├── components/
-│   ├── agents/          # Agent definitions
-│   ├── tools/           # Tool implementations
-│   └── callbacks/       # Lifecycle hooks
-├── services/            # Business logic (framework-independent)
-├── config/              # Configuration and constants
-├── instructions/        # Jinja2 templates
-└── utils/              # Error handling and logging
+│   ├── agents/
+│   │   └── root/
+│   │       └── agent.py      # root_agent = Workflow(...)   ← new in 2.0
+│   ├── subagents/            # LlmAgents used inside the workflow (not auto-discovered)
+│   │   ├── classifier.py     # mode=single_turn
+│   │   ├── calculator_agent.py  # mode=task + calculate tool
+│   │   └── time_agent.py        # mode=task + get_current_time tool
+│   ├── nodes/                # deterministic (non-LLM) function nodes
+│   │   ├── dispatcher.py     # emits Event(route=...)
+│   │   └── formatter.py      # final user-facing wrapper
+│   ├── schemas/              # Pydantic I/O between nodes
+│   ├── tools/                # unchanged from v1
+│   └── callbacks/            # unchanged from v1
+├── services/                 # pure-Python business logic (framework-independent)
+├── config/                   # Pydantic settings + constants
+├── instructions/             # Jinja2 templates with frontmatter
+└── utils/                    # error hierarchy, logging filter
 ```
+
+### Why not one big `LlmAgent`?
+
+In ADK 1 the template used a single `LlmAgent` with two tools and relied on the model to pick the right one. That works, but:
+
+- The routing decision was inside a prompt, not in code.
+- There was no typed contract between "what the classifier decided" and "what the specialist received".
+- Parallelism and explicit fan-out weren't first-class.
+
+ADK 2.0's graph `Workflow` turns the orchestration into something you can draw on a whiteboard and unit-test. The specialists keep their prompts and tools; only the "who runs when and why" moves out of the prompt.
+
+## Upgrading from the v1 template
+
+See [`docs/ADK2_MIGRATION.md`](docs/ADK2_MIGRATION.md). The short version:
+
+| v1 template idiom | v2 template idiom |
+|---|---|
+| `root_agent = LlmAgent(..., tools=[...])` | `root_agent = Workflow(edges=[...])` with subagents and function nodes |
+| `SequentialAgent([...])` / `ParallelAgent([...])` | `Workflow(edges=[...])` / fan-out edges + `JoinNode` |
+| Prompt-driven routing | Function node returning `Event(route=...)` |
+| Implicit output schema in prompt | Pydantic `output_schema=...` on the agent |
+| `SubAgent` + `transfer_to_agent` | `sub_agents=[...]` with `mode="task"` / `"single_turn"` |
+
+Services, tools, callbacks, config, instructions, error handling, tests, and Docker layout are unchanged.
+
+## Documentation
+
+- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — hexagonal layering with ADK 2.0 primitives mapped in
+- **[WORKFLOW_PATTERNS.md](docs/WORKFLOW_PATTERNS.md)** — graph vs. dynamic vs. collaborative, with decision table
+- **[ADK2_MIGRATION.md](docs/ADK2_MIGRATION.md)** — migration map from the v1 template
+- **[SERVICES_VS_TOOLS.md](docs/SERVICES_VS_TOOLS.md)** — hexagonal separation pattern
+- **[TOOL_GUIDELINES.md](docs/TOOL_GUIDELINES.md)** — MCP vs. custom tools
+
+## Built on
+
+- [Google ADK 2.0](https://adk.dev/2.0/) — Agent Development Kit (Beta)
+- [FastAPI](https://fastapi.tiangolo.com/) — web framework
+- [Pydantic](https://pydantic.dev/) — typed schemas
+- [Uvicorn / Gunicorn](https://www.uvicorn.org/) — ASGI server
+- [Pytest](https://pytest.org/) — testing

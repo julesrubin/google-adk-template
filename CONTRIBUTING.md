@@ -1,252 +1,45 @@
-# Contributing to Google ADK Template
+# Contributing
 
-Thank you for your interest in contributing to the Google ADK Template! This document provides guidelines for contributing to this project.
+Thanks for your interest. This template targets **ADK 2.0 (Beta)**, so the contribution bar is slightly different from a stable project.
 
-## Development Setup
+## Ground rules
 
-### Prerequisites
+1. **Verify ADK 2.0 API calls** against the official reference before submitting. Beta signatures may shift; never paper over an import error with a `try/except ImportError`.
+2. **Preserve the hexagonal layering.** Business logic in `services/` must not import `google.adk`. Tool wrappers are the only allowed ADK adapter surface.
+3. **Every subagent must declare a mode** (`task`, `single_turn`, or `chat`). Leaving it unset is a merge blocker.
+4. **Function nodes emit exactly one `Event(output=...)` per execution.** If you need more, use a dynamic workflow.
+5. **Tests are required.** Services, nodes, tool wrappers, and new subagents all need a test module.
 
-- Python 3.12+
-- [UV package manager](https://github.com/astral-sh/uv)
-- [Just command runner](https://github.com/casey/just)
-- Google Cloud Project with Vertex AI enabled
-
-### Installation
-
-```bash
-# Clone your fork
-git clone https://github.com/YOUR_USERNAME/google-adk-template.git
-cd google-adk-template
-
-# Install dependencies
-just install
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your GCP project details
-```
-
-## Development Workflow
-
-### Code Quality Standards
-
-This project maintains high code quality standards. All contributions must:
-
-1. **Pass all quality checks**: Run `just pre-commit` before committing
-2. **Maintain test coverage**: Keep coverage at or above 83%
-3. **Follow code style**: Use `just format` to format code
-4. **Pass linting**: Use `just lint` to check for issues
-
-### Available Commands
+## Development loop
 
 ```bash
-just install      # Install dependencies
-just api          # Run API server (development mode)
-just format       # Format code with ruff
-just lint         # Lint code with ruff
-just test         # Run tests with coverage
-just pre-commit   # Run all quality checks (format + lint + test)
-just build        # Build Docker image
-just run          # Run Docker container
+just install       # uv sync
+just format        # ruff format
+just lint          # ruff check
+just test          # pytest + coverage
+just pre-commit    # all of the above — required before opening a PR
 ```
 
-### Making Changes
+## Adding a new subagent
 
-1. **Create a feature branch**:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
+1. Create `src/app/components/subagents/<name>.py` with a module-level `<name>` export of type `Agent`.
+2. Set `mode=` explicitly. Choose:
+   - `single_turn` — pure classifier/formatter, parallelisable.
+   - `task` — worker that auto-returns; cannot have subagents.
+   - `chat` — user-facing or multi-level hierarchy.
+3. Add its import to `src/app/components/subagents/__init__.py`.
+4. Wire it into the root workflow's `edges`.
+5. Add a test module under `src/test/unit/components/subagents/`.
 
-2. **Make your changes**:
-   - Follow the existing code style and architecture patterns
-   - Keep changes focused and atomic
-   - Write clear, descriptive commit messages
+## Adding a new function node
 
-3. **Test your changes**:
-   ```bash
-   just test
-   ```
+1. Create `src/app/components/nodes/<name>.py` with a function returning `Event`.
+2. Export it from `src/app/components/nodes/__init__.py`.
+3. Add a test under `src/test/unit/components/nodes/`.
 
-4. **Run quality checks**:
-   ```bash
-   just pre-commit
-   ```
+## PR checklist
 
-5. **Commit your changes**:
-   ```bash
-   git add .
-   git commit -m "feat: add your feature description"
-   ```
-
-## Commit Message Guidelines
-
-Follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:
-
-- `feat:` - New feature
-- `fix:` - Bug fix
-- `docs:` - Documentation changes
-- `style:` - Code style changes (formatting, etc.)
-- `refactor:` - Code refactoring
-- `test:` - Test additions or changes
-- `chore:` - Build process or auxiliary tool changes
-
-Examples:
-```
-feat: add calculator tool with division operation
-fix: handle division by zero in calculator service
-docs: update architecture decision for services layer
-test: add integration tests for time service
-```
-
-## Pull Request Process
-
-1. **Update documentation**: If your changes affect functionality, update relevant docs
-
-2. **Ensure CI passes**: All GitHub Actions workflows must pass:
-   - Tests workflow
-   - Linting workflow
-   - Docker build workflow
-
-3. **Write a clear PR description**:
-   - What does this PR do?
-   - Why is this change needed?
-   - How has it been tested?
-   - Any breaking changes?
-
-4. **Link related issues**: Reference any related issues in the PR description
-
-5. **Request review**: Wait for maintainer review and address feedback
-
-## Architecture Guidelines
-
-This template follows specific architectural patterns. Please maintain consistency:
-
-### Hexagonal Architecture
-
-- **Services Layer** (`services/`): Pure Python business logic, no ADK dependencies
-- **Tools Layer** (`components/tools/custom/`): Thin ADK wrappers that call services
-- **Agents Layer** (`components/agents/`): Agent definitions with tools and callbacks
-- **Config Layer** (`config/`): Environment-driven configuration
-
-### Adding New Components
-
-#### Adding a New Tool
-
-1. **Create service** (if logic is reusable):
-   ```python
-   # services/my_service.py
-   def process_data(data: dict) -> dict:
-       """Pure Python logic - no ADK dependencies."""
-       return {"processed": data}
-   ```
-
-2. **Create tool**:
-   ```python
-   # components/tools/custom/my_tool.py
-   from google.adk.tools import ToolContext
-   from app.services.my_service import process_data
-
-   async def my_tool(data: dict, tool_context: ToolContext) -> dict:
-       """Thin ADK wrapper."""
-       return process_data(data)
-   ```
-
-3. **Add tests**:
-   ```python
-   # test/unit/services/test_my_service.py
-   def test_process_data():
-       result = process_data({"input": "test"})
-       assert result["processed"] == {"input": "test"}
-   ```
-
-4. **Update agent** to include the new tool
-
-#### Adding a New Agent
-
-1. Create folder: `components/agents/my_agent/`
-2. Create `agent.py` with variable matching folder name
-3. Export agent: `my_agent = LlmAgent(...)`
-4. Add tests in `test/unit/components/agents/`
-
-## Testing Guidelines
-
-### Test Coverage Requirements
-
-- Maintain overall coverage at or above 83%
-- All new code should be tested
-- Write both unit and integration tests
-
-### Test Organization
-
-```
-test/
-├── unit/
-│   ├── services/           # Service layer tests (fast)
-│   ├── components/         # Tool and agent tests
-│   └── utils/              # Utility tests
-└── conftest.py             # Test fixtures
-```
-
-### Running Tests
-
-```bash
-# Run all tests
-just test
-
-# Run specific test file
-uv run pytest test/unit/services/test_calculator_service.py
-
-# Run with verbose output
-uv run pytest -v
-
-# Run with coverage report
-uv run pytest --cov=app --cov-report=html
-```
-
-## Reporting Issues
-
-### Bug Reports
-
-Include:
-- Clear description of the bug
-- Steps to reproduce
-- Expected vs actual behavior
-- Environment details (Python version, OS, etc.)
-- Relevant logs or error messages
-
-### Feature Requests
-
-Include:
-- Clear description of the feature
-- Use case and motivation
-- Proposed implementation approach (if applicable)
-- Any breaking changes or dependencies
-
-## Code of Conduct
-
-### Our Standards
-
-- Be respectful and inclusive
-- Welcome newcomers and help them learn
-- Focus on constructive feedback
-- Accept responsibility and apologize for mistakes
-- Focus on what is best for the community
-
-### Unacceptable Behavior
-
-- Harassment or discriminatory language
-- Trolling or insulting comments
-- Public or private harassment
-- Publishing others' private information
-- Other conduct inappropriate in a professional setting
-
-## Questions?
-
-If you have questions about contributing:
-- Open a GitHub Discussion
-- Review existing issues and PRs
-- Check the documentation in the `docs/` folder
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the Apache License 2.0.
+- [ ] `just pre-commit` passes locally
+- [ ] New behaviour has tests
+- [ ] Any new ADK 2.0 API is documented in `docs/WORKFLOW_PATTERNS.md` if non-trivial
+- [ ] `README.md` flow diagram updated if the graph shape changed

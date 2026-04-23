@@ -1,4 +1,4 @@
-"""Instructions Manager - Load and render instructions from Jinja2 templates."""
+"""Instructions Manager — load and render Jinja2 templates with frontmatter."""
 
 import logging
 
@@ -17,9 +17,8 @@ class InstructionsManager:
 
     @classmethod
     def _get_env(cls, templates_dir: str = None):
-        """Get or create Jinja2 environment."""
+        """Return (and lazily create) the module-level Jinja environment."""
         if templates_dir is None:
-            # Import here to avoid circular dependency
             from app.config.settings import settings
 
             templates_dir = settings.INSTRUCTIONS_DIR
@@ -34,19 +33,7 @@ class InstructionsManager:
 
     @staticmethod
     def get_instructions(template, **kwargs):
-        """
-        Load and render an instructions template.
-
-        Args:
-            template: Template name (without .j2 extension)
-            **kwargs: Variables to pass to template
-
-        Returns:
-            str: Rendered instructions
-
-        Raises:
-            InstructionError: If template loading or rendering fails
-        """
+        """Render a ``.j2`` template, raising :class:`InstructionError` on failure."""
         env = InstructionsManager._get_env()
         template_path = f"{template}.j2"
         logger.info(f"Loading instructions template: {template_path}")
@@ -76,10 +63,8 @@ class InstructionsManager:
         template_obj = env.from_string(post.content)
         try:
             rendered = template_obj.render(**kwargs)
-            var_count = len(kwargs)
             logger.debug(
-                f"Successfully rendered instructions '{template_path}' "
-                f"with {var_count} variables"
+                f"Successfully rendered '{template_path}' with {len(kwargs)} variables"
             )
             return rendered
         except TemplateError as e:
@@ -97,18 +82,7 @@ class InstructionsManager:
 
     @staticmethod
     def get_template_info(template):
-        """
-        Get template metadata and variables.
-
-        Args:
-            template: Template name (without .j2 extension)
-
-        Returns:
-            dict: Template information including frontmatter and variables
-
-        Raises:
-            InstructionError: If template loading fails
-        """
+        """Return template metadata and the set of undeclared Jinja variables."""
         env = InstructionsManager._get_env()
         template_path = f"{template}.j2"
         logger.info(f"Getting template info for: {template_path}")
@@ -117,17 +91,13 @@ class InstructionsManager:
             with open(env.loader.get_source(env, template_path)[1]) as file:
                 post = frontmatter.load(file)
         except FileNotFoundError as e:
-            error_msg = f"Template file not found: {template_path}"
-            logger.error(error_msg)
             raise InstructionError(
-                message=error_msg,
+                message=f"Template file not found: {template_path}",
                 details={"template": template, "template_path": template_path},
             ) from e
         except Exception as e:
-            error_msg = f"Failed to load template: {template_path}"
-            logger.error(f"{error_msg}: {str(e)}")
             raise InstructionError(
-                message=error_msg,
+                message=f"Failed to load template: {template_path}",
                 details={
                     "template": template,
                     "template_path": template_path,
@@ -139,10 +109,8 @@ class InstructionsManager:
             ast = env.parse(post.content)
             variables = meta.find_undeclared_variables(ast)
         except Exception as e:
-            error_msg = f"Failed to parse template: {template_path}"
-            logger.error(f"{error_msg}: {str(e)}")
             raise InstructionError(
-                message=error_msg,
+                message=f"Failed to parse template: {template_path}",
                 details={
                     "template": template,
                     "template_path": template_path,
@@ -150,17 +118,10 @@ class InstructionsManager:
                 },
             ) from e
 
-        info = {
+        return {
             "name": template,
             "description": post.metadata.get("description", "No description provided"),
             "author": post.metadata.get("author", "Unknown"),
             "variables": list(variables),
             "frontmatter": post.metadata,
         }
-
-        logger.debug(
-            f"Template '{template_path}' has {len(variables)} variables: "
-            f"{', '.join(variables)}"
-        )
-
-        return info

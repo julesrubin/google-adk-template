@@ -1,693 +1,303 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code working on this ADK 2.0 agent template.
 
-## Project Overview
+## Project overview
 
-This is an **enterprise architecture reference template** for Google ADK (Agent Development Kit) agents. The template demonstrates production-ready patterns using intentionally simple examples (calculator, time service) to focus on architectural structure rather than business logic complexity.
+Production-ready template for **Google ADK 2.0** agents. Reworked from the ADK 1.x template to use the new orchestration primitives:
 
-**Key Philosophy**: Simple domain examples + sophisticated architecture = clear pattern demonstration.
+- `Workflow` (graph of nodes and edges) as the root agent
+- Subagent **modes**: `task`, `single_turn`, `chat`
+- Function nodes emitting typed `Event`s
+- Pydantic `input_schema` / `output_schema` on every structured boundary
 
-## Claude Code Execution Policy
+The demo domain is intentionally simple (calculator + time service) so the structural patterns stay in focus.
 
-### Commands Claude Can Execute Autonomously
+> ADK 2.0 is Beta. When imports or signatures don't match, check <https://adk.dev/api-reference/python/> rather than patching around the error.
 
-**Just commands** (development workflow):
+## Claude execution policy
+
+### Autonomous (no approval needed)
+
+**Just commands:**
 ```bash
-just install      # Install dependencies
-just api          # Run API server
-just format       # Format code
-just lint         # Lint code
-just test         # Run tests
-just pre-commit   # All quality checks
-just build        # Build Docker image
+just install      # uv sync
+just api          # dev API server
+just format       # ruff format
+just lint         # ruff check
+just test         # pytest + coverage
+just pre-commit   # format + lint + test
+just build        # docker build
+just run          # docker run
 ```
 
-**Git commands** (ONLY when user explicitly requests git operations):
-```bash
-git status
-git add <files>
-git commit -m "message"
-git push
-git checkout -b <branch>
-git branch
-git log
-```
+**Git:** only when the user explicitly requests it.
+**File ops:** edit/create freely. Never delete without approval.
 
-**File operations** (code editing):
-- ✅ Create/edit files using artifact system
-- ✅ Read files with `cat` or file reading tools
-- ❌ Delete files (requires approval)
+### Requires approval
+Direct `uv`, `pytest`, `docker` invocations, any system change, file deletions.
 
-### Commands Requiring User Approval
+Rationale: `just` is the sanctioned interface for consistency and safety.
 
-All other commands require explicit user approval, including:
-- Direct `uv` commands
-- Direct `pytest` commands
-- Direct `docker` commands
-- System modifications
-- File deletions
+## Architecture
 
-**Rationale**: Use `just` commands as the standard interface for consistency and safety. Direct tool invocation should be user-initiated.
-
-## Development Commands Reference
-
-### Setup
-```bash
-just install     # Install dependencies with uv
-cp .env.example .env
-# Edit .env with your GCP project details
-```
-
-### Running the Agent
-```bash
-just api    # API server (development mode with hot reload)
-
-### Testing
-```bash
-just test   # Run all tests with coverage
-
-### Code Quality
-```bash
-just format      # Format code with ruff
-just lint        # Lint code with ruff
-just pre-commit  # All quality checks (format + lint + test)
-
-### Docker
-```bash
-just build   # Build Docker image
-just run     # Run Docker container
-
-## Architecture Overview
-
-### Hexagonal Architecture (4 Layers)
-
-**Layer Flow**: Presentation → Application → Domain → Infrastructure
+### Hexagonal layers
 
 ```
-┌─────────────────────────────────────┐
-│  Presentation Layer                 │  main.py, application.py, routes/
-│  (HTTP interface, request handling) │  Depends on: Application layer
-└─────────────────────────────────────┘
-             ↓
-┌─────────────────────────────────────┐
-│  Application Layer                  │  services/
-│  (Business logic, workflow)         │  Depends on: Domain layer
-└─────────────────────────────────────┘
-             ↓
-┌─────────────────────────────────────┐
-│  Domain Layer                       │  components/agents/, config/constants.py
-│  (Agent definitions, business rules)│  Depends on: Nothing (pure domain)
-└─────────────────────────────────────┘
-             ↓
-┌─────────────────────────────────────┐
-│  Infrastructure Layer               │  config/settings.py, utils/
-│  (Logging, error handling, config)  │  Depends on: Nothing (supports all)
-└─────────────────────────────────────┘
+Presentation      main.py, application.py         FastAPI + ADK
+Application       services/                       pure Python business logic
+Domain            components/agents, subagents,   ADK 2.0 primitives
+                  nodes, schemas, workflows
+Infrastructure    config/, utils/                 settings, logging, errors
 ```
 
-### Critical Directory Structure
+Dependency direction: outer → inner only. Services must have **no** ADK imports.
+
+### Directory structure
 
 ```
 src/app/
-├── components/                    # ADK-specific components
-│   ├── agents/                    # Agent definitions (ADK auto-detects)
-│   │   └── root/                  # Root agent (must have agent.py)
-│   │       ├── __init__.py
-│   │       └── agent.py           # Must export 'root_agent' variable
-│   ├── tools/                     # Tool implementations
-│   │   ├── custom/                # Custom Python tools
-│   │   └── mcp/                   # MCP toolset loaders
-│   └── callbacks/                 # Lifecycle hooks
-│       ├── before_agent.py        # Agent-level before callback
-│       ├── after_agent.py         # Agent-level after callback
-│       └── tool_callbacks.py      # Tool-level callbacks
-├── services/                      # Business logic layer (framework-independent)
-│   ├── calculator_service.py     # Pure Python logic, no ADK dependencies
+├── components/
+│   ├── agents/
+│   │   └── root/
+│   │       └── agent.py          # root_agent = Workflow(...)
+│   ├── subagents/                # LlmAgents used inside the workflow
+│   │   ├── classifier.py         # mode=single_turn
+│   │   ├── calculator_agent.py   # mode=task with tool
+│   │   └── time_agent.py         # mode=task with tool
+│   ├── nodes/                    # function nodes (Python, no LLM)
+│   │   ├── dispatcher.py         # Event(route=...)
+│   │   └── formatter.py          # final response wrapper
+│   ├── schemas/                  # Pydantic I/O
+│   │   └── request.py
+│   ├── tools/
+│   │   ├── custom/               # Python tools
+│   │   └── mcp/                  # MCP toolset loaders
+│   └── callbacks/
+│       ├── before_agent.py
+│       ├── after_agent.py
+│       └── tool_callbacks.py
+├── services/                     # pure Python — no ADK imports
+│   ├── calculator_service.py
 │   └── time_service.py
-├── instructions/                  # Jinja2 instruction templates
-│   ├── templates/                 # .j2 template files with frontmatter
-│   └── instructions_manager.py   # Template loader with variable substitution
-├── config/                        # Configuration layer
-│   ├── settings.py                # Pydantic BaseSettings (env-driven)
-│   └── constants.py               # Domain constants, loaded instructions
-├── utils/                         # Cross-cutting utilities
-│   ├── error.py                   # Error codes + HTTP mapping
-│   └── logger.py                  # Module-qualified logging filter
-├── main.py                        # FastAPI entry point
-└── application.py                 # FastAPI app factory
+├── instructions/                 # Jinja2 + frontmatter
+│   ├── templates/
+│   └── instructions_manager.py
+├── config/
+│   ├── settings.py               # Pydantic BaseSettings
+│   └── constants.py
+├── utils/
+│   ├── error.py                  # AppError hierarchy
+│   └── logger.py
+├── main.py
+└── application.py
 ```
 
-## Services vs Tools Pattern
+## ADK 2.0 primitives cheat sheet
 
-**Critical Concept**: This template separates business logic from ADK framework code.
-
-### Services Layer (Pure Python)
-- **Location**: `services/`
-- **Purpose**: Framework-independent business logic
-- **Dependencies**: None (pure Python)
-- **Testing**: Fast unit tests without ADK overhead
+### `Workflow`
 
 ```python
-# services/calculator_service.py
-from enum import Enum
+from google.adk import Workflow
 
+root_agent = Workflow(
+    name="root_agent",
+    edges=[
+        ("START", classifier, dispatcher),
+        (dispatcher, {
+            "MATH":    calculator_agent,
+            "TIME":    time_agent,
+            "UNKNOWN": apology_node,
+        }),
+        (calculator_agent, formatter),
+        (time_agent, formatter),
+        (apology_node, formatter),
+    ],
+)
+```
+
+### Function node
+
+```python
+from google.adk import Event
+
+def dispatcher(classification: str) -> Event:
+    mapping = {"math": "MATH", "time": "TIME"}
+    return Event(route=mapping.get(classification.lower(), "UNKNOWN"))
+```
+
+- Emit **exactly one** `Event(output=...)` per execution.
+- Use `Event(route=...)` for routing, `Event(message=...)` for user-facing text, `Event(state={...})` for small persistent facts.
+
+### Collaborative subagent
+
+```python
+from google.adk import Agent
+from pydantic import BaseModel
+
+class MathRequest(BaseModel):
+    expression: str
+
+calculator_agent = Agent(
+    name="calculator_agent",
+    model=settings.MODEL,
+    mode="task",                 # auto-returns to parent via complete_task
+    input_schema=MathRequest,
+    tools=[calculate_tool],
+    instruction=CALCULATOR_INSTRUCTION,
+)
+```
+
+**Mode rules:**
+
+| Mode | User chat | Auto-returns | Can have subagents | Parallelisable |
+|---|---|---|---|---|
+| `chat` | Yes | No | Yes | No |
+| `task` | Clarifying only | Yes | **No** (leaf) | No |
+| `single_turn` | No | Yes | Yes | **Yes** |
+
+Pick `task` for workers, `single_turn` for parallel classifiers/formatters, `chat` only for genuinely user-facing or multi-level hierarchy.
+
+### Human-in-the-loop
+
+```python
+from google.adk.events import RequestInput
+
+def approval_gate(plan):
+    yield RequestInput(
+        message="Approve this plan? (yes/no)",
+        payload=plan,
+        response_schema=str,
+    )
+```
+
+The workflow pauses; the next edge receives the response.
+
+## Agent discovery
+
+ADK's FastAPI integration scans `components/agents/` for folders containing `agent.py` that export `{folder}_agent`. In 2.0 this variable can be either an `Agent` or a `Workflow`.
+
+**Rules:**
+1. Only folders under `components/agents/` are auto-discovered.
+2. Each auto-discovered folder must have `agent.py` exporting `{folder}_agent`.
+3. Subagents used *inside* a workflow must live **outside** `components/agents/` (this template puts them in `components/subagents/`) so ADK doesn't double-register them.
+
+## Services vs. tools pattern
+
+Same pattern as v1:
+
+**Service** (`services/calculator_service.py`) — pure Python, no ADK imports:
+
+```python
 class Operation(str, Enum):
     ADD = "add"
-    SUBTRACT = "subtract"
+    # ...
 
 def calculate(operation: Operation, a: float, b: float) -> dict:
-    """Pure Python logic - no ADK dependencies."""
-    operations = {Operation.ADD: lambda x, y: x + y}
-    return {"result": operations[operation](a, b)}
+    return {"result": ..., "operation": operation.value, "a": a, "b": b}
 ```
 
-### Tools Layer (ADK Adapters)
-- **Location**: `components/tools/custom/`
-- **Purpose**: Thin async wrappers that call services
-- **Dependencies**: ADK framework, services
-- **Testing**: Integration tests with mocked ToolContext
+**Tool wrapper** (`components/tools/custom/example_tool.py`) — thin ADK adapter:
 
 ```python
-# components/tools/custom/example_tool.py
-from app.services.calculator_service import calculate as calc_service, Operation
+from google.adk.tools import ToolContext
+from app.services.calculator_service import Operation, calculator_client
 
-async def calculate(operation: str, a: float, b: float, tool_context: ToolContext):
-    """Thin ADK wrapper - delegates to service."""
-    op_enum = Operation(operation)  # Convert string to enum
-    return calc_service(op_enum, a, b)
+def calculate(operation: str, a: float, b: float, tool_context: ToolContext) -> dict:
+    return calculator_client.calculate(Operation(operation), a, b)
 ```
 
-**Why This Pattern**:
-- Services testable without ADK
-- Business logic reusable outside agents (CLI, routes, background jobs)
-- Clear separation of concerns
-- Type safety with enums at service layer
+Service tests need no ADK. Tool tests mock `ToolContext`.
 
-## Configuration System
+## Adding components
 
-### Environment-Driven with Pydantic
+### A new subagent (used inside the workflow)
 
-**Required Environment Variables**:
+1. Create `components/subagents/my_agent.py`:
+    ```python
+    from google.adk import Agent
+    from app.config.settings import settings
+
+    my_agent = Agent(
+        name="my_agent",
+        model=settings.MODEL,
+        mode="task",
+        instruction="...",
+    )
+    ```
+2. Import it in the root workflow and wire it into `edges`.
+
+### A new function node
+
+1. Create `components/nodes/my_node.py`:
+    ```python
+    from google.adk import Event
+
+    def my_node(payload) -> Event:
+        return Event(output=transform(payload))
+    ```
+2. Wire it into `edges`.
+
+### A new tool
+
+1. Add business logic to `services/my_service.py` (pure Python).
+2. Add ADK wrapper in `components/tools/custom/my_tool.py` delegating to the service.
+3. Give it to whichever subagent needs it.
+
+### A new *top-level* agent (discovered by ADK)
+
+Only if you want a second, independently addressable root:
+
+1. `components/agents/my_agent/__init__.py`
+2. `components/agents/my_agent/agent.py` exporting `my_agent = ...`
+
+ADK will register it alongside `root_agent`.
+
+## Config
+
+Pydantic `BaseSettings`. Priority: env > `.env` > defaults. Docker skips `.env` via `DOCKER_ENV`.
+
+Required:
 ```bash
 GOOGLE_GENAI_USE_VERTEXAI=true
-GOOGLE_CLOUD_PROJECT=your-gcp-project
-GOOGLE_CLOUD_LOCATION=us-central1
+GOOGLE_CLOUD_PROJECT=...
+GOOGLE_CLOUD_LOCATION=...
 ```
 
-**Optional (with defaults)**:
-```bash
-APP_NAME="ADK Agent Template"
-AGENT_NAME=template_agent
-MODEL=gemini-2.5-flash
-LOG_LEVEL=INFO
-DEBUG=false
-```
+Defaults you may want to override: `MODEL`, `AGENT_NAME`, `LOG_LEVEL`, `DEBUG`.
 
-### Configuration Loading Order
-1. Environment variables (highest priority)
-2. `.env` file (auto-loaded in non-Docker environments)
-3. Default values in `settings.py`
+## Instructions
 
-### Settings Usage
-```python
-from app.config.settings import settings
+Jinja2 + frontmatter via `InstructionsManager.get_instructions("template_name", var=...)`. Separate template per specialist:
 
-# Access settings anywhere
-agent = LlmAgent(
-    name=settings.AGENT_NAME,
-    model=settings.MODEL,
-)
-```
+- `agent_instruction.j2` — root-ish description (preserved for v1 parity)
+- `classifier_instruction.j2` — categorisation agent
+- `calculator_instruction.j2` — math specialist
+- `time_instruction.j2` — time specialist
 
-**Key Feature**: Settings auto-detects Docker environment and only loads `.env` file when not in Docker (prevents conflicts with container orchestration).
+## Errors
 
-## Agent Auto-Detection by ADK
+`AppError` base with enum-mapped HTTP status. Subclasses: `InvalidInputError`, `ConfigurationError`, `InstructionError`, `ToolExecutionError`, `WorkflowError` (new in 2.0 template).
 
-**Critical**: ADK automatically discovers agents using filesystem conventions.
+## Testing
 
-### Agent Discovery Rules
-1. Agent folders must be in `components/agents/`
-2. Each agent folder must contain `agent.py`
-3. `agent.py` must export a variable named like the parent folder: `{folder_name}_agent`
+- `services/` — fast unit tests, no ADK
+- `components/tools/` — mock `ToolContext`
+- `components/nodes/` — pure `Event` assertions
+- `components/subagents/` — instance/type/mode/schema assertions
+- `components/agents/root/` — workflow composition assertions (edge count, node presence)
 
-**Example**:
-```python
-# components/agents/root/agent.py
-root_agent = LlmAgent(...)  # Variable name MUST be 'root_agent'
+Test function names use `should_*` style; see `src/test/unit/**`.
 
-# components/agents/analytics/agent.py
-analytics_agent = LlmAgent(...)  # Variable name MUST be 'analytics_agent'
-```
+## Common pitfalls
 
-### Current Agent
-- **Path**: `src/app/components/agents/root/agent.py`
-- **Variable**: `root_agent`
-- **Type**: `LlmAgent` (single agent with tools and callbacks)
+1. **Wrong subagent mode** — `task` cannot have subagents. Parallel fan-out needs `single_turn`.
+2. **Multiple `Event(output=...)` per node execution** — not allowed. Use dynamic workflows (Chapter 6 in the learning chapters) if you need multi-emit.
+3. **`JoinNode` silent stall** — every branch must emit. Always.
+4. **Router case sensitivity** — `Event(route="math")` does not match dict key `"MATH"`.
+5. **Agent discovery collisions** — keep non-root agents out of `components/agents/`.
+6. **Live streaming + graph workflows don't mix.** If you need streaming, use a plain `Agent` or a dynamic workflow.
 
-## Error Handling System
+## MCP usage
 
-### Error Code Categories
-```python
-# 1xxx: Input validation errors
-GENERIC_ERROR = 1000
-INVALID_INPUT = 1001
-CONFIGURATION_ERROR = 1002
-INSTRUCTION_ERROR = 1003
-
-# 3xxx: External dependency errors
-TOOL_EXECUTION_ERROR = 3001
-```
-
-### Error Usage
-```python
-from app.utils.error import ToolExecutionError
-
-# Raise with structured error
-raise ToolExecutionError(
-    message="Division by zero",
-    details={"operation": "divide", "a": 10, "b": 0}
-)
-```
-
-**Automatic HTTP Mapping**: Error codes automatically map to HTTP status codes (defined in `HTTP_STATUS_CODES` dict).
-
-## Logging System
-
-### Module-Qualified Logging
-
-**Output Format**:
-```
-INFO:      app.agent_service.execute: Starting agent execution
-WARNING:   app.tools.calculate.invoke: Division by zero attempt
-ERROR:     app.utils.error.handle: Tool execution failed
-```
-
-### Logging Usage
-```python
-import logging
-
-logger = logging.getLogger(__name__)  # Module-level logger
-
-def my_function():
-    logger.info("Starting operation")
-    logger.debug(f"Processing {count} items")
-    logger.error("Operation failed", exc_info=True)
-```
-
-**Custom Filter**: `AppLoggingFilter` automatically adds module + function name to all log records.
-
-## Instruction Templates
-
-### Jinja2 with Frontmatter
-
-**Template Structure**:
-```jinja2
----
-description: "Agent instruction template"
-author: "Your Team"
----
-You are a helpful assistant that can {{ capability }}.
-
-{% if company %}
-You work for {{ company }}.
-{% endif %}
-```
-
-### Loading Instructions
-```python
-from app.instructions.instructions_manager import InstructionsManager
-
-manager = InstructionsManager()
-instruction = manager.get_instructions(
-    "agent_instruction",
-    company="TechCorp",
-    capability="perform calculations"
-)
-```
-
-**Error Handling**: Raises `InstructionError` for missing templates or invalid Jinja2 syntax.
-
-## Callbacks System
-
-### Agent-Level Callbacks
-- **before_agent_callback**: Initialize workflow, validate prerequisites, set up state
-- **after_agent_callback**: Finalize results, cleanup resources, aggregate outputs
-
-### Tool-Level Callbacks
-- **before_tool_callback**: Validate tool parameters, log tool invocation, start metrics
-- **after_tool_callback**: Log tool results, handle errors, cache results, stop metrics
-
-### Callback Context State Management
-```python
-def my_callback(callback_context: CallbackContext):
-    # Access state
-    project_id = callback_context.state.get("project_id")
-
-    # Update state
-    callback_context.state.update({
-        "branch_name": "feature/new",
-        "files_modified": []
-    })
-```
-
-## Adding New Components
-
-### Add a New Tool
-1. **Service (optional)**: Create in `services/` if logic is reusable
-   ```python
-   # services/my_service.py
-   def process_data(data: dict) -> dict:
-       return {"processed": data}
-   ```
-
-2. **Tool**: Create in `components/tools/custom/`
-   ```python
-   # components/tools/custom/my_tool.py
-   from google.adk.tools import ToolContext
-   from app.services.my_service import process_data
-
-   async def my_tool(data: dict, tool_context: ToolContext) -> dict:
-       return process_data(data)
-   ```
-
-3. **Add to Agent**: Import and add to tools list
-   ```python
-   # components/agents/root/agent.py
-   from app.components.tools.custom.my_tool import my_tool
-
-   root_agent = LlmAgent(
-       tools=[calculate, get_current_time, my_tool]
-   )
-   ```
-
-### Add a New Agent
-1. Create folder: `components/agents/my_agent/`
-2. Create agent file: `components/agents/my_agent/agent.py`
-3. Export variable matching folder name:
-   ```python
-   # components/agents/my_agent/agent.py
-   my_agent = LlmAgent(name="my_agent", tools=[...])
-   ```
-4. ADK will auto-detect the new agent
-
-### Add MCP Toolset
-1. Configure MCP server URL in settings
-2. Create toolset loader in `components/tools/mcp/`:
-   ```python
-   from google.adk.tools.mcp import ToolboxSyncClient
-   from app.config.settings import settings
-
-   client = ToolboxSyncClient(url=settings.MCP_URL)
-   my_toolset = client.load_toolset("my_toolset")
-   ```
-3. Add to agent tools: `tools=[*my_toolset]`
-
-## Testing Strategy
-
-### Service Layer Tests (Fast Unit Tests)
-```python
-# test/unit/services/test_calculator_service.py
-from app.services.calculator_service import calculate, Operation
-
-def test_calculate_add():
-    result = calculate(Operation.ADD, 5, 3)
-    assert result["result"] == 8
-```
-
-### Tool Layer Tests (Integration Tests)
-```python
-# test/unit/components/test_tools.py
-import pytest
-from app.components.tools.custom.example_tool import calculate
-
-@pytest.mark.asyncio
-async def test_calculate_tool(mock_tool_context):
-    result = await calculate("add", 5, 3, mock_tool_context)
-    assert result["result"] == 8
-```
-
-### Test Fixtures
-```python
-# test/unit/conftest.py
-@pytest.fixture
-def mock_tool_context():
-    """Mock ToolContext for testing tools."""
-    return MagicMock(spec=ToolContext)
-```
-
-## API Endpoints
-
-### Auto-Generated by ADK
-- `POST /api/sessions` - Create conversation session
-- `POST /api/sessions/{id}/messages` - Send message to agent
-- `GET /api/sessions/{id}/messages` - Get conversation history
-- `GET /docs` - Swagger UI (interactive API docs)
-- `GET /redoc` - ReDoc (alternative API docs)
-
-### Custom Endpoint Example
-```python
-# routes/health.py
-from fastapi import APIRouter
-
-router = APIRouter()
-
-@router.get("/health")
-async def health_check():
-    return {"status": "healthy"}
-```
-
-## Specialized Agents for Complex Tasks
-
-Claude Code has access to specialized agents for handling complex, multi-step tasks. Use these agents to delegate work when appropriate.
-
-### Architecture & Design Agents
-
-#### system-architect
-**Use when**: Designing system architecture, making long-term technical decisions
-**Example**: "Design a multi-agent system architecture for this template"
-```python
-# Usage in conversation
-"I need to design the architecture for adding database support to this template"
-# Claude will invoke: Task(subagent_type="system-architect", ...)
-```
-
-#### refactoring-expert
-**Use when**: Improving code quality, reducing technical debt, challenging design decisions
-**Example**: "Review the services layer separation and suggest improvements"
-
-#### backend-architect
-**Use when**: Designing backend systems with focus on data integrity, security, fault tolerance
-**Example**: "Design error handling strategy for production deployment"
-
-### Development Agents
-
-#### python-expert
-**Use when**: Python-specific best practices, SOLID principles, type safety
-**Example**: "Review the calculator service for Python best practices"
-
-#### quality-engineer
-**Use when**: Testing strategies, edge case detection, quality assurance
-**Example**: "Design comprehensive test strategy for the callback system"
-
-#### performance-engineer
-**Use when**: Performance optimization, bottleneck elimination
-**Example**: "Analyze and optimize agent initialization time"
-
-#### security-engineer
-**Use when**: Security vulnerabilities, compliance, best practices
-**Example**: "Security review of the authentication middleware placeholder"
-
-### Analysis Agents
-
-#### root-cause-analyst
-**Use when**: Investigating complex problems, systematic debugging
-**Example**: "Agent fails to start - investigate root cause"
-
-#### requirements-analyst
-**Use when**: Transforming ambiguous ideas into concrete specifications
-**Example**: "Help me specify requirements for adding email campaign agent"
-
-### Documentation & Learning
-
-#### technical-writer
-**Use when**: Creating clear documentation, API documentation
-**Example**: "Document the services vs tools pattern for new developers"
-
-#### learning-guide
-**Use when**: Teaching concepts, explaining code with progressive learning
-**Example**: "Explain the hexagonal architecture to a junior developer"
-
-#### socratic-mentor
-**Use when**: Educational guidance through strategic questioning
-**Example**: "Help me understand when to use callbacks through Socratic dialogue"
-
-### Business Analysis
-
-#### business-panel-experts
-**Use when**: Business strategy, market analysis, strategic decisions
-**Example**: "Analyze the market positioning of this ADK template"
-
-### Agent Usage Pattern
-
-```python
-# Claude will automatically use Task tool when complexity warrants it
-# Example internal decision process:
-# - Simple question about code → Direct answer
-# - Complex architectural decision → Invoke system-architect agent
-# - Multi-file refactoring → Invoke refactoring-expert agent
-# - Security concerns → Invoke security-engineer agent
-```
-
-## MCP Servers Integration
-
-Claude Code has access to Model Context Protocol (MCP) servers for enhanced capabilities.
-
-### Context7 - Official Documentation Lookup
-
-**Purpose**: Retrieve up-to-date official documentation for libraries and frameworks
-
-**ADK Documentation ID**: `google.github.io/adk-docs`
-
-**When to use**:
-- Looking up ADK API reference
-- Checking ADK best practices
-- Verifying agent patterns
-- Understanding tool implementation details
-
-**Example usage**:
-```python
-# When you need ADK documentation
-# 1. Resolve library ID
-mcp__context7__resolve-library-id(libraryName="google agent development kit")
-# Returns: /google/adk-docs
-
-# 2. Get specific documentation
-mcp__context7__get-library-docs(
-    context7CompatibleLibraryID="/google/adk-docs",
-    topic="callbacks",
-    mode="code"  # or "info" for conceptual docs
-)
-```
-
-**Available modes**:
-- `mode="code"`: API references, code examples, implementation details
-- `mode="info"`: Conceptual guides, architecture, narrative information
-
-### Sequential Thinking - Multi-Step Analysis
-
-**Purpose**: Complex problem-solving through structured reasoning with hypothesis generation and verification
-
-**When to use**:
-- Breaking down complex architectural problems
-- Multi-step debugging with uncertain root cause
-- Design decisions requiring exploration of alternatives
-- Analysis requiring revision of earlier thoughts
-
-**Example usage**:
-```python
-# For complex analysis requiring multiple reasoning steps
-mcp__sequential-thinking__sequentialthinking(
-    thought="Analyzing why agent initialization is slow...",
-    thoughtNumber=1,
-    totalThoughts=5,  # Can be adjusted as analysis progresses
-    nextThoughtNeeded=True,
-    isRevision=False
-)
-```
-
-**Key features**:
-- Dynamic thought adjustment (can increase/decrease total thoughts)
-- Revision capability (can revise previous conclusions)
-- Branching support (explore alternative approaches)
-- Hypothesis generation and verification
-- Iterative until satisfactory solution found
-
-### Playwright - Browser Testing
-
-**Purpose**: Automated browser testing and interaction with web UI
-
-**When to use**:
-- Testing the ADK web interface (`just api`)
-- Verifying agent responses in UI
-- E2E testing of agent interactions
-- Accessibility testing
-- Visual validation
-
-**Testing the ADK Web Interface**:
-```python
-# 1. Start the ADK web server
-just api  # Runs at http://localhost:8000/dev-ui
-
-# 2. Use Playwright to test
-# Claude can invoke Playwright MCP to:
-# - Navigate to http://localhost:8000/dev-ui
-# - Test agent conversation flow
-# - Verify tool execution in UI
-# - Screenshot results
-# - Test accessibility
-
-# Example test flow:
-# 1. Open web UI
-# 2. Create new session
-# 3. Send message: "Calculate 5 + 3"
-# 4. Verify agent uses calculate tool
-# 5. Verify response shows result: 8
-```
-
-**Common test scenarios**:
-- Agent loads correctly in web UI
-- Tools are available and functional
-- Callbacks execute and log properly
-- Error handling displays correctly
-- Session state persists across messages
-
-### MCP Integration Best Practices
-
-1. **Context7 for Documentation**:
-   - Always verify ADK patterns against official docs
-   - Use when implementing new ADK features
-   - Check for version-specific behavior
-
-2. **Sequential Thinking for Architecture**:
-   - Use for complex architectural decisions
-   - Good for analyzing trade-offs
-   - Helpful when multiple valid approaches exist
-
-3. **Playwright for Validation**:
-   - Test after significant agent changes
-   - Verify tool integrations work end-to-end
-   - Validate error handling in UI
-   - Can be used to demonstrate functionality to user
-
-## Documentation Resources
-
-- **ARCHITECTURE.md**: 15 architectural decisions with rationale
-- **SERVICES_VS_TOOLS.md**: Hexagonal architecture pattern details
-- **TOOL_GUIDELINES.md**: MCP vs custom tools decision guide
-- **AGENT_PATTERNS.md**: Single vs hierarchical vs parallel agent patterns
-
-## Important Notes
-
-### Template Purpose
-This is an **enterprise reference template** demonstrating production patterns, NOT a minimal quickstart. The calculator example is intentionally simple to keep focus on architectural patterns rather than business logic.
-
-### ADK Framework Behavior
-- ADK auto-generates FastAPI endpoints
-- Agent discovery happens at startup via filesystem scan
-- Tool parameters automatically extracted from function signatures
-- ToolContext automatically injected into tool functions
-
-### Common Pitfalls
-1. **Agent variable naming**: Must match folder name (`root_agent` for `agents/root/`)
-2. **Async tool functions**: All custom tools must be `async def`
-3. **ToolContext parameter**: Must be last parameter in tool signature
-4. **Settings validation**: Missing required env vars cause startup failure
-5. **Import paths**: Use `from app.` prefix (not relative imports)
-
-### Type Safety with Enums
-The template uses `str` enums for type-safe operations:
-- Agent sends strings (`"add"`)
-- Tool converts to enum (`Operation.ADD`)
-- Service uses type-safe enum
-- Automatic validation via enum construction
+Context7 for ADK docs lookup — always verify 2.0 specifics since training data may predate 2.0.
