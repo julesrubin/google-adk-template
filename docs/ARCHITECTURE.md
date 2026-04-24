@@ -14,8 +14,9 @@ This template follows hexagonal architecture with clear layer separation, adapte
 └─────────────────────────────────────────────────┘
              ↓
 ┌─────────────────────────────────────────────────┐
-│  Domain (components/agents, subagents,           │  ADK 2.0 primitives
-│          nodes, schemas)                         │
+│  Domain (components/agents with its root         │  ADK 2.0 primitives
+│          workflow + subagents.py sibling,        │
+│          components/nodes, components/schemas)   │
 └─────────────────────────────────────────────────┘
              ↓
 ┌─────────────────────────────────────────────────┐
@@ -33,20 +34,21 @@ The top-level export `root_agent` is an ADK 2.0 `Workflow`, not an `LlmAgent`. T
 
 **Why:** orchestration logic is code, not a prompt. It's unit-testable, legible, and doesn't drift with model behaviour.
 
-### 2. Component-based organisation with subagents split out
+### 2. Component-based organisation with subagents colocated next to the workflow
 
 ```
 components/
-├── agents/         # ADK auto-detects subfolders (only the root lives here)
+├── agents/
 │   └── root/
-├── subagents/      # LlmAgents used inside the workflow (NOT auto-detected)
-├── nodes/          # deterministic function nodes (NOT auto-detected)
+│       ├── agent.py        # root_agent = Workflow(...)   (auto-discovered)
+│       └── subagents.py    # LlmAgents wired into the workflow (NOT auto-discovered)
+├── nodes/          # deterministic function nodes
 ├── schemas/        # Pydantic I/O between nodes
 ├── tools/          # custom + MCP
 └── callbacks/      # lifecycle hooks
 ```
 
-**Why:** ADK's filesystem-based discovery scans only `components/agents/`. Everything the workflow *composes* must live outside that folder to avoid being double-registered as independent root agents.
+**Why:** ADK's filesystem-based discovery only reads `agent.py` files in each `components/agents/*/` folder and looks for a `{folder}_agent` export. Putting subagents in a sibling `subagents.py` keeps them colocated with the workflow that uses them without triggering re-registration.
 
 ### 3. Services layer separation
 
@@ -82,20 +84,11 @@ One template per specialist prompt (`classifier_instruction.j2`, `calculator_ins
 ```
 components/agents/root/
 ├── __init__.py
-└── agent.py        # root_agent = Workflow(...)
+├── agent.py        # root_agent = Workflow(...)
+└── subagents.py    # classifier, calculator_agent, time_agent (LlmAgents)
 ```
 
-**Critical:** the module-level variable MUST be named `root_agent` (matches the parent folder) for ADK auto-discovery.
-
-### Subagents (not auto-discovered)
-
-```
-components/subagents/
-├── __init__.py            # re-exports the agents used in the workflow
-├── classifier.py
-├── calculator_agent.py
-└── time_agent.py
-```
+**Critical:** the module-level variable MUST be named `root_agent` (matches the parent folder) for ADK auto-discovery. Discovery only reads `agent.py`, so `subagents.py` is loaded transitively when `agent.py` imports from it — the LlmAgents defined there are never treated as independent root agents.
 
 ### Function nodes (not auto-discovered)
 
@@ -128,7 +121,7 @@ components/schemas/
 | `services/` | Pure unit | Fast | No ADK imports |
 | `components/nodes/` | Pure unit | Fast | Direct `Event` assertions |
 | `components/tools/` | Integration | Fast | Mock `ToolContext` via fixture |
-| `components/subagents/` | Instance/type | Fast | Assert mode, schema, tools |
+| `components/agents/root/subagents.py` | Instance/type | Fast | Assert mode, schema, tools |
 | `components/agents/root/` | Composition | Fast | Assert workflow shape, edges, nodes |
 
 End-to-end "actually run the agent" tests are intentionally out of scope for unit tests — use ADK's dev UI (`just api`) or an eval harness.

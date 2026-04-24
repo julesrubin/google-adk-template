@@ -17,23 +17,23 @@ def _message_text(event) -> str:
 
 class TestFormatter:
     def should_emit_string_output_and_content(self):
-        event = formatter("The answer is 42")
+        event = formatter(node_input="The answer is 42")
         assert event.output == "The answer is 42"
         assert _message_text(event) == "The answer is 42"
 
     def should_stringify_non_string_input(self):
-        event = formatter({"result": 42})
+        event = formatter(node_input={"result": 42})
         assert "42" in event.output
         assert "42" in _message_text(event)
 
     def should_strip_surrounding_whitespace(self):
-        event = formatter("  hello  ")
+        event = formatter(node_input="  hello  ")
         assert event.output == "hello"
         assert _message_text(event) == "hello"
 
 
 class TestApologyNode:
     def should_mention_the_supported_domains(self):
-        event = apology_node(None)
+        event = apology_node(node_input=None)
         text = event.output.lower()
         assert "math" in text and "time" in text

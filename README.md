@@ -2,7 +2,7 @@
 
 Production-ready template for building Google ADK 2.0 agents. Opinionated around **graph workflows**, **collaborative agents with modes**, and **typed schemas** — the primitives introduced in ADK 2.0 Beta.
 
-It's the ADK 1.x template reworked for the new orchestration model, not a fresh take on project layout. If you used the v1 template, almost everything here will look familiar; the interesting changes are in `components/agents/root/agent.py` (the root is now a `Workflow`), plus the new `subagents/`, `nodes/`, and `schemas/` directories.
+It's the ADK 1.x template reworked for the new orchestration model, not a fresh take on project layout. If you used the v1 template, almost everything here will look familiar; the interesting changes are in `components/agents/root/agent.py` (the root is now a `Workflow`) and its sibling `subagents.py`, plus the new `components/nodes/` and `components/schemas/` directories.
 
 > ⚠️ ADK 2.0 is in Beta. Import paths and signatures may shift before GA. This template pins `google-adk>=2.0.0b1` and uses only the APIs documented in the ADK 2.0 docs. Verify against <https://adk.dev/api-reference/python/> if something fails to import.
 
@@ -92,11 +92,8 @@ src/app/
 ├── components/
 │   ├── agents/
 │   │   └── root/
-│   │       └── agent.py      # root_agent = Workflow(...)   ← new in 2.0
-│   ├── subagents/            # LlmAgents used inside the workflow (not auto-discovered)
-│   │   ├── classifier.py     # mode=single_turn
-│   │   ├── calculator_agent.py  # mode=task + calculate tool
-│   │   └── time_agent.py        # mode=task + get_current_time tool
+│   │       ├── agent.py      # root_agent = Workflow(...)   ← new in 2.0
+│   │       └── subagents.py  # classifier + calculator + time LlmAgents, wired into the workflow
 │   ├── nodes/                # deterministic (non-LLM) function nodes
 │   │   ├── dispatcher.py     # emits Event(route=...)
 │   │   └── formatter.py      # final user-facing wrapper
@@ -106,8 +103,13 @@ src/app/
 ├── services/                 # pure-Python business logic (framework-independent)
 ├── config/                   # Pydantic settings + constants
 ├── instructions/             # Jinja2 templates with frontmatter
-└── utils/                    # error hierarchy, logging filter
+├── utils/                    # error hierarchy, logging filter
+├── models/                   # API-layer Pydantic DTOs (FastAPI request/response)
+├── routes/                   # custom FastAPI endpoints (ADK auto-wires its own)
+└── middleware/               # FastAPI middleware
 ```
+
+`models/` / `routes/` / `middleware/` ship empty — they're the **API surface** scaffolding (FastAPI request/response DTOs, custom endpoints, HTTP middleware). Don't confuse them with `components/schemas/`, which holds the **ADK node I/O** Pydantic types used inside the workflow.
 
 ### Why not one big `LlmAgent`?
 

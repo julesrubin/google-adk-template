@@ -1,6 +1,6 @@
 # Migrating from the ADK 1 template to this one
 
-Side-by-side map for porting code between the two templates. Most of the project survives the jump; the interesting changes are concentrated in `components/agents/root/agent.py` and the new `subagents/`, `nodes/`, `schemas/` directories.
+Side-by-side map for porting code between the two templates. Most of the project survives the jump; the interesting changes are concentrated in `components/agents/root/agent.py`, its sibling `subagents.py`, and the new `components/nodes/` and `components/schemas/` directories.
 
 ## What stays the same
 
@@ -57,20 +57,21 @@ The prompt-driven "decide which tool to call" is replaced by a function-node dis
 ```diff
 - from google.adk.agents import LlmAgent
 - agent = LlmAgent(name="calc", tools=[calculate_tool], instruction=...)
-+ from google.adk import Agent
-+ calculator_agent = Agent(
++ from google.adk.agents import LlmAgent
++ calculator_agent = LlmAgent(
 +     name="calculator_agent",
 +     mode="task",                  # auto-returns to parent
 +     tools=[calculate_tool],
++     description=CALCULATOR_DESCRIPTION,
 +     instruction=CALCULATOR_INSTRUCTION,
 + )
 ```
 
 Every subagent gets an explicit `mode`. Pick `task` for workers, `single_turn` for parallelisable pure-function agents, `chat` only for user-facing.
 
-### 3. New `subagents/` directory
+### 3. New `subagents.py` file next to the root workflow
 
-The v1 template put every agent under `components/agents/`. In v2, only *discoverable* root agents go there. Subagents used inside a workflow live in `components/subagents/` so ADK doesn't double-register them as independent roots.
+The v1 template put every agent under `components/agents/`. In v2, only *discoverable* root agents go there. ADK's discovery only reads `agent.py`, so subagents used inside the workflow are defined in the sibling `components/agents/root/subagents.py` — colocated with the workflow they belong to, but out of reach of auto-discovery.
 
 ### 4. Function nodes (new)
 
@@ -95,7 +96,7 @@ Agents and nodes with structured I/O declare Pydantic models:
 class Classification(BaseModel):
     category: Literal["math", "time", "unknown"]
 
-classifier = Agent(
+classifier = LlmAgent(
     ...,
     mode="single_turn",
     output_schema=Classification,   # NEW — runtime validates
@@ -113,7 +114,7 @@ When converting an existing v1 agent to v2:
 3. **Find every "decide which tool to call" prompt.** Replace with a classifier agent + dispatcher function node.
 4. **Find every implicit JSON output contract in a prompt.** Formalise as a Pydantic `output_schema`.
 5. **Find every "ask the user to confirm" tool.** Replace with `yield RequestInput(...)`.
-6. **Move non-root agents out of `components/agents/`** into `components/subagents/`.
+6. **Move non-root agents out of `components/agents/`** into a sibling `subagents.py` next to the workflow's `agent.py` (e.g. `components/agents/root/subagents.py`) so they sit with the workflow that composes them but dodge auto-discovery.
 7. **Add `mode=` to every subagent** — no default.
 8. **Test the `Workflow` composition** (edge count, node presence) instead of an `LlmAgent`'s tool list.
 

@@ -27,8 +27,12 @@ import logging
 
 from google.adk import Workflow
 
+from app.components.agents.root.subagents import (
+    calculator_agent,
+    classifier,
+    time_agent,
+)
 from app.components.nodes import apology_node, dispatcher, formatter
-from app.components.subagents import calculator_agent, classifier, time_agent
 from app.config.constants import ROOT_WORKFLOW_DESCRIPTION
 from app.config.settings import settings
 

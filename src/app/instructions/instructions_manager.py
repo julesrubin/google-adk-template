@@ -32,6 +32,34 @@ class InstructionsManager:
         return cls._env
 
     @staticmethod
+    def _load_frontmatter(template: str):
+        """Load and parse a template file, returning the frontmatter Post object."""
+        env = InstructionsManager._get_env()
+        template_path = f"{template}.j2"
+
+        try:
+            with open(env.loader.get_source(env, template_path)[1]) as file:
+                return frontmatter.load(file), template_path
+        except FileNotFoundError as e:
+            error_msg = f"Template file not found: {template_path}"
+            logger.error(error_msg)
+            raise InstructionError(
+                message=error_msg,
+                details={"template": template, "template_path": template_path},
+            ) from e
+        except Exception as e:
+            error_msg = f"Failed to load template: {template_path}"
+            logger.error(f"{error_msg}: {str(e)}")
+            raise InstructionError(
+                message=error_msg,
+                details={
+                    "template": template,
+                    "template_path": template_path,
+                    "error": str(e),
+                },
+            ) from e
+
+    @staticmethod
     def get_instructions(template, **kwargs):
         """Render a ``.j2`` template, raising :class:`InstructionError` on failure."""
         env = InstructionsManager._get_env()
@@ -79,6 +107,34 @@ class InstructionsManager:
                     "error": str(e),
                 },
             ) from e
+
+    @staticmethod
+    def get_description(template):
+        """
+        Load the agent_description field from a template's frontmatter.
+
+        Args:
+            template: Template name (without .j2 extension)
+
+        Returns:
+            str: Agent description from the 'agent_description' frontmatter field
+
+        Raises:
+            InstructionError: If template loading fails or the field is missing
+        """
+        logger.info(f"Loading agent_description from template: {template}.j2")
+        post, template_path = InstructionsManager._load_frontmatter(template)
+
+        description = post.metadata.get("description")
+        if not description:
+            error_msg = f"Missing 'description' frontmatter field in: {template_path}"
+            logger.error(error_msg)
+            raise InstructionError(
+                message=error_msg,
+                details={"template": template, "template_path": template_path},
+            )
+
+        return description.strip()
 
     @staticmethod
     def get_template_info(template):

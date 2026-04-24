@@ -44,12 +44,16 @@ Rationale: `just` is the sanctioned interface for consistency and safety.
 ### Hexagonal layers
 
 ```
-Presentation      main.py, application.py         FastAPI + ADK
+Presentation      main.py, application.py,        FastAPI + ADK
+                  routes/, middleware/, models/
 Application       services/                       pure Python business logic
-Domain            components/agents, subagents,   ADK 2.0 primitives
-                  nodes, schemas, workflows
+Domain            components/agents (root agent    ADK 2.0 primitives
+                  + its subagents.py),
+                  components/nodes, components/schemas
 Infrastructure    config/, utils/                 settings, logging, errors
 ```
+
+`models/`, `routes/`, and `middleware/` hold the **API surface** (FastAPI request/response DTOs, custom endpoints, HTTP middleware) and are distinct from `components/schemas/`, which holds the **ADK node I/O** Pydantic types. Keep them separate — don't put FastAPI DTOs in `components/schemas/` or node schemas in `models/`.
 
 Dependency direction: outer → inner only. Services must have **no** ADK imports.
 
@@ -60,11 +64,8 @@ src/app/
 ├── components/
 │   ├── agents/
 │   │   └── root/
-│   │       └── agent.py          # root_agent = Workflow(...)
-│   ├── subagents/                # LlmAgents used inside the workflow
-│   │   ├── classifier.py         # mode=single_turn
-│   │   ├── calculator_agent.py   # mode=task with tool
-│   │   └── time_agent.py         # mode=task with tool
+│   │       ├── agent.py          # root_agent = Workflow(...)
+│   │       └── subagents.py      # LlmAgents wired into the workflow
 │   ├── nodes/                    # function nodes (Python, no LLM)
 │   │   ├── dispatcher.py         # Event(route=...)
 │   │   └── formatter.py          # final response wrapper
@@ -89,9 +90,14 @@ src/app/
 ├── utils/
 │   ├── error.py                  # AppError hierarchy
 │   └── logger.py
+├── models/                       # API-layer Pydantic DTOs (FastAPI request/response)
+├── routes/                       # custom FastAPI endpoints (ADK auto-wires its own)
+├── middleware/                   # FastAPI middleware
 ├── main.py
 └── application.py
 ```
+
+`models/`, `routes/`, and `middleware/` ship empty as scaffolding. The v2 demo adds no custom HTTP surface (ADK's FastAPI integration handles `/apps/...` session routes), but the directories are kept so adding health checks, admin routes, webhooks, or auth middleware has an obvious home.
 
 ## ADK 2.0 primitives cheat sheet
 
@@ -132,18 +138,19 @@ def dispatcher(classification: str) -> Event:
 ### Collaborative subagent
 
 ```python
-from google.adk import Agent
+from google.adk.agents import LlmAgent
 from pydantic import BaseModel
 
 class MathRequest(BaseModel):
     expression: str
 
-calculator_agent = Agent(
+calculator_agent = LlmAgent(
     name="calculator_agent",
     model=settings.MODEL,
     mode="task",                 # auto-returns to parent via complete_task
     input_schema=MathRequest,
     tools=[calculate_tool],
+    description=CALCULATOR_DESCRIPTION,
     instruction=CALCULATOR_INSTRUCTION,
 )
 ```
@@ -180,7 +187,7 @@ ADK's FastAPI integration scans `components/agents/` for folders containing `age
 **Rules:**
 1. Only folders under `components/agents/` are auto-discovered.
 2. Each auto-discovered folder must have `agent.py` exporting `{folder}_agent`.
-3. Subagents used *inside* a workflow must live **outside** `components/agents/` (this template puts them in `components/subagents/`) so ADK doesn't double-register them.
+3. Discovery only looks at `agent.py`, so putting subagents in a sibling file (this template uses `components/agents/root/subagents.py`) keeps them colocated with the workflow they belong to without getting re-registered as independent roots.
 
 ## Services vs. tools pattern
 
@@ -213,19 +220,20 @@ Service tests need no ADK. Tool tests mock `ToolContext`.
 
 ### A new subagent (used inside the workflow)
 
-1. Create `components/subagents/my_agent.py`:
+1. Add it to `components/agents/root/subagents.py`:
     ```python
-    from google.adk import Agent
+    from google.adk.agents import LlmAgent
     from app.config.settings import settings
 
-    my_agent = Agent(
+    my_agent = LlmAgent(
         name="my_agent",
         model=settings.MODEL,
         mode="task",
-        instruction="...",
+        description=MY_AGENT_DESCRIPTION,
+        instruction=MY_AGENT_INSTRUCTION,
     )
     ```
-2. Import it in the root workflow and wire it into `edges`.
+2. Import it in `components/agents/root/agent.py` and wire it into `edges`.
 
 ### A new function node
 
@@ -284,7 +292,7 @@ Jinja2 + frontmatter via `InstructionsManager.get_instructions("template_name", 
 - `services/` — fast unit tests, no ADK
 - `components/tools/` — mock `ToolContext`
 - `components/nodes/` — pure `Event` assertions
-- `components/subagents/` — instance/type/mode/schema assertions
+- `components/agents/root/subagents.py` — instance/type/mode/schema assertions
 - `components/agents/root/` — workflow composition assertions (edge count, node presence)
 
 Test function names use `should_*` style; see `src/test/unit/**`.

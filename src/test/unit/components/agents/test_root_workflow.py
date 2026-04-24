@@ -45,19 +45,19 @@ class TestRootAgentWiring:
 
     def should_reference_classifier(self):
         from app.components.agents.root.agent import root_agent
-        from app.components.subagents import classifier
+        from app.components.agents.root.subagents import classifier
 
         assert classifier in self._flatten_edge_references(root_agent.edges)
 
     def should_reference_calculator_agent(self):
         from app.components.agents.root.agent import root_agent
-        from app.components.subagents import calculator_agent
+        from app.components.agents.root.subagents import calculator_agent
 
         assert calculator_agent in self._flatten_edge_references(root_agent.edges)
 
     def should_reference_time_agent(self):
         from app.components.agents.root.agent import root_agent
-        from app.components.subagents import time_agent
+        from app.components.agents.root.subagents import time_agent
 
         assert time_agent in self._flatten_edge_references(root_agent.edges)
 

@@ -44,7 +44,7 @@ root_agent = Workflow(
 
 | Node type | Form | When to use |
 |---|---|---|
-| `Agent` (LLM) | `Agent(..., mode="task"|"single_turn"|"chat")` | Reasoning, tool use |
+| `LlmAgent` | `LlmAgent(..., mode="task"|"single_turn"|"chat")` | Reasoning, tool use |
 | Function node | plain Python fn returning `Event` | Deterministic steps |
 | `JoinNode` | `JoinNode(name=...)` | Merging parallel branches |
 | Nested `Workflow` | another `Workflow(...)` | Encapsulating a subgraph |
@@ -77,7 +77,7 @@ root_agent = Workflow(
 When the "which specialist should handle this?" decision is genuinely LLM-driven, prefer a coordinator:
 
 ```python
-coordinator = Agent(
+coordinator = LlmAgent(
     name="coordinator",
     model=settings.MODEL,
     sub_agents=[flint, rook, sparrow],

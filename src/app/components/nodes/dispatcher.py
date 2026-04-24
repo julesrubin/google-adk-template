@@ -4,6 +4,11 @@ The classifier produces a ``Classification(category=...)``. This node maps
 that enum-ish value into an explicit route used by the workflow's dict
 edge. Separating the classification from the routing keeps the router
 testable without an LLM.
+
+The parameter **must** be named ``node_input`` — that's the one name the
+ADK 2.0 runtime binds to the upstream node's output when a ``FunctionNode``
+runs in its default ``parameter_binding='state'`` mode. Any other name
+would be looked up in ``ctx.state`` and fail at runtime.
 """
 
 import logging
@@ -22,10 +27,10 @@ _ROUTE_MAP = {
 }
 
 
-def dispatcher(classification: Classification) -> Event:
+def dispatcher(node_input: Classification) -> Event:
     """Emit ``Event(route=...)`` to drive the router edge in the workflow."""
-    route = _ROUTE_MAP.get(classification.category, "UNKNOWN")
+    route = _ROUTE_MAP.get(node_input.category, "UNKNOWN")
     logger.info(
-        f"Dispatching classification '{classification.category}' -> route '{route}'"
+        f"Dispatching classification '{node_input.category}' -> route '{route}'"
     )
-    return Event(route=route, output=classification)
+    return Event(route=route, output=node_input)
