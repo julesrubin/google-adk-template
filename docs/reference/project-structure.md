@@ -1,5 +1,7 @@
 # Project structure
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/reference/project-structure.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 ```
 src/app/
 ├── components/

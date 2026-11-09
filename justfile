@@ -48,7 +48,7 @@ pre-commit: format lint test
 # Build Docker image
 [group('docker')]
 build:
-    cd {{ source_directory() }} && docker build --no-cache -t adk2-agent-template:latest .
+    cd {{ source_directory() }} && docker build --no-cache -t adk-agent-template:latest .
 
 # Run Docker container with environment variables from .env
 [group('docker')]
@@ -57,4 +57,4 @@ run:
         -e GOOGLE_GENAI_USE_ENTERPRISE="${GOOGLE_GENAI_USE_ENTERPRISE}" \
         -e GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
         -e GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION}" \
-        adk2-agent-template:latest local
+        adk-agent-template:latest local

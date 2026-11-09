@@ -1,5 +1,7 @@
 # How to require human approval
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: pause the workflow until a person approves a step.
 
 ## Approve / reject a function node

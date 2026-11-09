@@ -1,5 +1,7 @@
 # How to add an Agent Skill
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: give an agent long, occasionally relevant guidance that is loaded only when needed.
 
 1. **Create the folder** `src/app/components/skills/<kebab-name>/SKILL.md`. The folder name must equal `name` in the frontmatter:

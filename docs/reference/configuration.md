@@ -1,5 +1,7 @@
 # Configuration
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/reference/configuration.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 Settings are Pydantic `BaseSettings` (`src/app/config/settings.py`), validated at import. Priority: environment > `.env` > defaults. The Docker image sets `DOCKER_ENV=1` and skips `.env`. `.env.example` lists every variable.
 
 ## Required

@@ -9,8 +9,8 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "adk2-agent-template"
-version = "0.1.0"
+name = "adk-agent-template"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "ddtrace" },

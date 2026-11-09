@@ -1,5 +1,7 @@
 # Getting started: run the agent and change what it knows about you
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/tutorials/getting-started.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 In this tutorial we will install the template, talk to the agent in the dev UI, watch what it logs, and change the session state it reads. It takes about fifteen minutes. We won't explain the design here; each step links to where it is explained.
 
 You need Python 3.12+, [UV](https://github.com/astral-sh/uv), [just](https://github.com/casey/just) and a Google Cloud project with Vertex AI enabled.

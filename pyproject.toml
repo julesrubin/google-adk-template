@@ -1,6 +1,6 @@
 [project]
-name = "adk2-agent-template"
-version = "0.1.0"
+name = "adk-agent-template"
+version = "2.0.0"
 description = "Production-ready ADK 2.0 agent template: graph workflows, collaborative agents, dynamic workflows"
 readme = "README.md"
 requires-python = ">=3.12,<4.0"

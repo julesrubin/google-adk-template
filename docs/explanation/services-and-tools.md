@@ -1,5 +1,7 @@
 # About services and tools
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/explanation/services-and-tools.md) · What differs: [ADK 1 vs ADK 2](adk1-vs-adk2.md)
+
 ## Two layers
 
 ```
@@ -30,7 +32,7 @@ Skip the split when the tool is pure ADK integration (calling another agent), th
 
 The model sends strings (`{"operation": "add"}`), so the tool's parameter is a `str`. The tool converts it with `Operation(operation)`, which validates and raises `ValueError` for an unknown value, and the service works with the type-safe enum. Validation, IDE support and documentation come for free, and the same enum feeds the prompt (the calculator's supported operations are rendered from it), so the prompt cannot drift from the code.
 
-A note on ADK 2.14: a tool parameter annotated with an `Enum` now receives the enum **member** (ADK converts the model's string for you). The template still takes a `str` and converts it itself, for three reasons: it does not depend on that behaviour, an unknown value fails inside the tool with an error message written for the model (instead of a validation error raised by the framework), and the usual pitfall of enum members (a `(str, Enum)` renders as `Operation.DIVIDE` in `str()` and f-strings) never reaches a message the model reads.
+A note on ADK 2.14: a tool parameter annotated with an `Enum` now receives the enum **member** (ADK converts the model's string for you). The template still takes a `str` and converts it itself, for three reasons (the trade-off: the tool's schema then shows a free string, and the allowed values are listed in the prompt, rendered from the enum, instead of in the schema; an `Enum`-annotated parameter would put them in the schema, as the ADK 1 template's tool does): it does not depend on that behaviour, an unknown value fails inside the tool with an error message written for the model (instead of a validation error raised by the framework), and the usual pitfall of enum members (a `(str, Enum)` renders as `Operation.DIVIDE` in `str()` and f-strings) never reaches a message the model reads.
 
 ## Why tool errors go back to the model
 

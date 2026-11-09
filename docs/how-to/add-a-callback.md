@@ -1,5 +1,7 @@
 # How to add a callback to one agent
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/how-to/add-a-callback.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 Goal: run something for a single agent (log what only it knows, validate its tool arguments...).
 
 1. **Pick the hook** and the module named after it in `components/callbacks/`: `before_agent.py`, `after_model.py`, `tool_callbacks.py` (create a new module such as `before_model.py` for another hook).

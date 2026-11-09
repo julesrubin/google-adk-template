@@ -1,5 +1,7 @@
 # How to add a tool
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/how-to/add-a-tool.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 Goal: give an agent a new capability, with the logic outside ADK.
 
 1. **Write the business logic** in `src/app/services/<name>_service.py`: pure Python, no ADK imports, enums for closed sets of values. Raise `ValueError` for invalid input.

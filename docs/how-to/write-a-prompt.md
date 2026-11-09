@@ -1,5 +1,7 @@
 # How to write a prompt for an agent
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/how-to/write-a-prompt.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 Goal: give an agent a static prompt, and optionally a per-request part that reads session state.
 
 ## Static part (always)

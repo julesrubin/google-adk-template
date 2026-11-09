@@ -1,5 +1,7 @@
 # How to add a subagent to the workflow
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: add an `LlmAgent` that the root `Workflow` routes to.
 
 1. **Write its prompt.** Create `src/app/instructions/templates/<name>/static.j2` with a `description` in the frontmatter. Add `dynamic.j2` only if the prompt needs session state ([How to write a prompt](write-a-prompt.md)).

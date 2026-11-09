@@ -1,5 +1,7 @@
 # How to add a function node
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: add a deterministic (non-LLM) step to the graph.
 
 1. **Create the node** in `components/nodes/<name>.py`:

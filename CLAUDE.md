@@ -23,7 +23,7 @@ just build        # docker build
 just run          # docker run
 ```
 
-**Git:** only when the user explicitly requests it; never push.
+**Git:** only when the user explicitly requests it.
 **File ops:** edit/create freely. Never delete without approval.
 
 ### Requires approval
@@ -40,6 +40,7 @@ Docs follow Diátaxis: the index is [docs/README.md](docs/README.md). Put new co
 | Look up settings, structure, graph rules, prompt templates, plugins & callbacks, errors, testing | [docs/reference/](docs/reference/) |
 | Understand why (architecture, workflow patterns, prompts, plugins vs callbacks, services vs tools) | [docs/explanation/](docs/explanation/) |
 | What changed, ADK behaviour changes, v1 porting | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
+| How ADK 1 (`v1` branch) and ADK 2 (`main`) relate | [docs/explanation/adk1-vs-adk2.md](docs/explanation/adk1-vs-adk2.md) |
 | Ground rules, dev loop, PR checklist | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 When you change behaviour, update the page in its category and add a CHANGELOG line; if you change the graph shape, update the README diagram; if you add a page, list it in the docs index.
@@ -56,7 +57,8 @@ When you change behaviour, update the page in its category and add a CHANGELOG l
    **Tool errors:** tools raise `ToolExecutionError` with a model-readable message; the plugin returns it to the model (never let it abort the run).
 8. **Don't define `/health`:** ADK provides it (a later route is silently shadowed).
 9. **Tests never reach a real model:** `pyproject.toml` forces `MODEL=fake-model`; the scripted fake identifies agents by their tools, not prompt wording. New routing behaviour needs an e2e scenario.
-10. **Style:** Ruff, 88 columns, type hints, Google-style docstrings, `should_*` test names; comments only where the code isn't self-evident.
+10. **Branches:** `main` is ADK 2 and takes new work; `v1` is ADK 1, frozen on `google-adk>=1.19.0`. Backport a fix with a cherry-pick PR targeting `v1`; never merge between them. A page that exists on both branches links to its counterpart on its first line.
+11. **Style:** Ruff, 88 columns, type hints, Google-style docstrings, `should_*` test names; comments only where the code isn't self-evident.
 
 ## MCP usage
 

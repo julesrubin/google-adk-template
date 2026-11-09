@@ -1,5 +1,7 @@
 # Errors
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/reference/errors.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 `AppError` (`src/app/utils/error.py`) carries an `ErrorCode`, an HTTP status and optional `details`; `str(error)` renders `[CODE] message, details=...`.
 
 | Code | Value | HTTP | Raised / used by |

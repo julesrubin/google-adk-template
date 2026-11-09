@@ -1,5 +1,7 @@
 # Prompt templates
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/reference/prompt-templates.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 Lookup for how agent prompts are stored, rendered and delivered. For the reasoning behind the design, see [Prompts](../explanation/prompts.md).
 
 ## Layout

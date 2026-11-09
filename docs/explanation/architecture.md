@@ -1,5 +1,7 @@
 # About the architecture
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/explanation/architecture.md) · What differs: [ADK 1 vs ADK 2](adk1-vs-adk2.md)
+
 This template follows a hexagonal layering, adapted to ADK 2's orchestration primitives. This page explains the decisions behind it. The folder tree and import rules are in [Project structure](../reference/project-structure.md).
 
 ## Layers

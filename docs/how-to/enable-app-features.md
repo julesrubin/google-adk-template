@@ -1,5 +1,7 @@
 # How to enable context caching, compaction, resumability and tune the guardrails
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: turn on an `App`-level feature, or change a conversation limit.
 
 1. **Set the variables** in `.env` (or the environment):

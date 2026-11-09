@@ -1,5 +1,7 @@
 # How to add a plugin
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Goal: add behaviour that applies to the whole app (every run, agent, model call or tool call).
 
 1. **Subclass `BasePlugin`** in `components/plugins/<name>_plugin.py`. Use `MaxTurnsPlugin` as the model:

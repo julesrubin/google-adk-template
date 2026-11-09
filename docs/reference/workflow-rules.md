@@ -1,5 +1,7 @@
 # Workflow rules
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md).
+
 Lookup for the graph primitives used by the root `Workflow`. For why the demo graph looks the way it does, see [Choosing workflow patterns](../explanation/choosing-workflow-patterns.md).
 
 ## Imports

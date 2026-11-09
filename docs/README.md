@@ -1,5 +1,7 @@
 # Documentation
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/README.md) · What differs: [ADK 1 vs ADK 2](explanation/adk1-vs-adk2.md)
+
 Organised with the [Diátaxis](https://diataxis.fr/) method: four kinds of page for four kinds of need.
 
 ## Tutorials
@@ -44,6 +46,11 @@ Why things are the way they are.
 - [About prompts](explanation/prompts.md)
 - [About plugins and callbacks](explanation/plugins-vs-callbacks.md)
 - [About services and tools](explanation/services-and-tools.md)
+- [ADK 1 vs ADK 2](explanation/adk1-vs-adk2.md): what the two versions of this template share, how they differ and why (identical on both branches)
+
+## ADK 1 documentation
+
+The ADK 1 template lives on the [`v1` branch](https://github.com/julesrubin/google-adk-template/tree/v1) with its own docs in the same layout: [index](https://github.com/julesrubin/google-adk-template/blob/v1/docs/README.md). Pages marked "ADK 2 only" have no ADK 1 equivalent.
 
 ## History
 

@@ -14,7 +14,7 @@ from app.utils.error import ConfigurationError
 def _package_version() -> str:
     """Version from ``pyproject.toml`` (single source of truth)."""
     try:
-        return version("adk2-agent-template")
+        return version("adk-agent-template")
     except PackageNotFoundError:
         return "0.0.0"
 
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
         description="Application version",
     )
     PROJECT_NAME: str = Field(
-        default="adk2-agent-template",
+        default="adk-agent-template",
         description="Project identifier used in paths and naming",
     )
 

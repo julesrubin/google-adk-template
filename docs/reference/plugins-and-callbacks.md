@@ -1,5 +1,7 @@
 # Plugins and callbacks
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/reference/plugins-and-callbacks.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
+
 What ships in the template. For when to use which, see [Plugins vs. callbacks](../explanation/plugins-vs-callbacks.md).
 
 ## Plugins (`components/plugins/`, registered in `agent.py::build_plugins()`)

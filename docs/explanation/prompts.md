@@ -1,5 +1,7 @@
 # About prompts
 
+> **ADK 2 (`main`)** · Same page for ADK 1: [`v1`](https://github.com/julesrubin/google-adk-template/blob/v1/docs/explanation/prompts.md) · What differs: [ADK 1 vs ADK 2](adk1-vs-adk2.md)
+
 How agent prompts reach the model in this template, and why. The file formats and syntax are in [Prompt templates](../reference/prompt-templates.md); to write one, see [How to write a prompt](../how-to/write-a-prompt.md).
 
 ## The problem with one string

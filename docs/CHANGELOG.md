@@ -1,6 +1,12 @@
 # Changelog
 
+> History of the ADK 2 template (`main`). For how the two versions relate see [ADK 1 vs ADK 2](explanation/adk1-vs-adk2.md).
+
 What changed in this template, which ADK behaviours matter when upgrading, and how to port from the ADK 1 template. For *how things work now* see the other docs; this file only records change.
+
+## Versions: ADK 1 and ADK 2 in one repository
+
+The template now lives in one repository with two branches: `main` (ADK 2, this history) and `v1` (ADK 1, frozen on `google-adk>=1.19.0`, tagged `v1.0.0`). The ADK 2 history is replayed on top of the ADK 1 history, so `git log` shows the v1 template followed by its rework. The package is `adk-agent-template` on both branches (`2.0.0` here). Both versions share one documentation layout, with a page comparing them: [ADK 1 vs ADK 2](explanation/adk1-vs-adk2.md).
 
 ## ADK 2.14 update
 

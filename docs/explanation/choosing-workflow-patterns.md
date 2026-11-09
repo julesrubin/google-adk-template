@@ -1,5 +1,7 @@
 # About workflow patterns
 
+> **ADK 2 only (`main`).** ADK 1 has no equivalent: see [ADK 1 vs ADK 2](adk1-vs-adk2.md).
+
 ADK 2 offers several orchestration primitives. This page discusses when to reach for each and what the demo graph chooses. The lookup tables (node types, edge forms, modes, pitfalls) are in [Workflow rules](../reference/workflow-rules.md).
 
 ## The demo graph
