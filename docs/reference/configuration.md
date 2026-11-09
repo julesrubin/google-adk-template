@@ -34,7 +34,7 @@ Settings are Pydantic `BaseSettings` (`src/app/config/settings.py`), validated a
 
 ## App-level features
 
-All off by default; applied in `agent.py::build_app()`. `EventsCompactionConfig` and `ResumabilityConfig` are experimental in ADK 2.13 and warn when enabled.
+All off by default; applied in `agent.py::build_app()`.
 
 | Variable | Default | Effect |
 |---|---|---|

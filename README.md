@@ -2,7 +2,7 @@
 
 Production-ready template for building Google ADK 2.x agents. Opinionated around **graph workflows**, **collaborative agents with modes**, **typed schemas**, **two-part prompts** (static + dynamic) and **conversation guardrails**.
 
-> Targets **google-adk 2.13** (`>=2.13,<3`). `EventsCompactionConfig` and `ResumabilityConfig` are still experimental upstream and are off by default. If something fails to import, check <https://adk.dev/api-reference/python/> or the installed package.
+> Targets **google-adk 2.14** (`>=2.14,<3`). Compaction and resumability are off by default. If something fails to import, check <https://adk.dev/api-reference/python/> or the installed package.
 
 ## What this template demonstrates
 

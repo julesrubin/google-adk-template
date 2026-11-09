@@ -2,7 +2,20 @@
 
 What changed in this template, which ADK behaviours matter when upgrading, and how to port from the ADK 1 template. For *how things work now* see the other docs; this file only records change.
 
-## ADK 2.13 update (branch `feat/adk-2.13-update`)
+## ADK 2.14 update
+
+Bumped to `google-adk>=2.14.0,<3`. Nothing in the template had to change in code.
+
+| Area | Change |
+|---|---|
+| Pin | `google-adk>=2.14.0,<3` |
+| Experimental APIs | `EventsCompactionConfig`, `ResumabilityConfig` and `InMemoryCredentialService` graduated to stable (confirmed: no `[EXPERIMENTAL]` warning on 2.14); the "experimental" wording is removed from the docs and the `[EXPERIMENTAL]` test filter is dropped |
+| Enum tool arguments | Since 2.14 a tool parameter annotated `Enum` receives a **member** instead of the model's string. The template's tools keep `operation: str` and convert with `Operation(operation)` themselves, so they are unaffected, their own error message for an unknown value still reaches the model, and they do not depend on the new behaviour ([About services and tools](explanation/services-and-tools.md#enums-in-services-strings-at-the-boundary)) |
+| Classifier | 2.14 gives an agent with an `output_schema`, no tools and a transfer target `set_model_response` instead of JSON mode. The classifier is not in that case; verified against real Gemini that its output and the `[agent:classifier]` callback are unchanged |
+| Other 2.14 fixes that apply | A finished node no longer reruns when a later interrupt resumes; JoinNode loops and routes are preserved when flushing node output; the dev UI draws `Workflow` graphs; long multi-turn workflows are about 23% faster |
+| Verified | 157 offline tests, and a real-Gemini session: seeded state, math, time, joke, division by zero, unknown timezone, blank message, clarifying question then resume |
+
+## ADK 2.13 update
 
 The first version of this template pinned `google-adk>=2.0.0b1`. ADK 2.0 went GA in May 2026 and has shipped 13 minor releases since.
 
@@ -31,7 +44,7 @@ The first version of this template pinned `google-adk>=2.0.0b1`. ADK 2.0 went GA
 | Callbacks module | `after_agent.py` | `after_model.py` (it holds an after-model callback) |
 | Tool errors | A `ToolExecutionError` aborted the whole conversation | The plugin returns it to the model as `{"error": ...}` so it can explain or retry ([About services and tools](explanation/services-and-tools.md#why-tool-errors-go-back-to-the-model)) |
 | `APP_VERSION` | Hard-coded `0.1.0`, duplicated from `pyproject.toml` | Read from the installed package metadata |
-| Test warnings | Unfiltered | Expected experimental/third-party warnings filtered, so a new warning stands out |
+| Test warnings | Unfiltered | One known third-party deprecation filtered, so a new warning stands out |
 | Tests | Unit only (74) | + scripted fake model: the whole `App` runs offline, including clarifying-question resume (157) |
 
 ### Documentation restructured with Diátaxis
@@ -60,9 +73,10 @@ The flat `docs/` folder is now `tutorials/`, `how-to/`, `reference/` and `explan
 - **2.12** `require_confirmation` on `@node` / `FunctionNode`; `after_tool_callback` can screen tool output.
 - **2.13** Telemetry defaults to OpenTelemetry GenAI semconv v2 (the `call_llm` span is gone); set `ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36` to keep v1. The base install is lighter: Google Cloud integrations (BigQuery, Firestore, ...) now come through ADK's extras.
 
-### Still experimental in 2.13
-`EventsCompactionConfig`, `ResumabilityConfig` and ADK's in-memory credential service emit an `[EXPERIMENTAL]` warning. Compaction and resumability are off by default here. Read the release notes before bumping the minor version.
+- **2.14** Enum tool arguments arrive as members; 26 modules graduate from experimental (see "ADK 2.14 update" above). Details below.
 
+### Experimental APIs
+None of the ADK APIs the template uses is experimental any more as of 2.14: any `[EXPERIMENTAL]` warning in the test run is a new API worth reviewing before it is adopted.
 ## Porting from the ADK 1 template
 
 Unchanged from v1: `services/`, tool wrappers, error hierarchy, Docker layout. Changed: the root agent, how agents are declared, and prompts.

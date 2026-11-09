@@ -46,7 +46,7 @@ A cheap deterministic guard belongs in front of an expensive model call. `captur
 
 ## Why `App` carries the cross-cutting features
 
-Plugins, context caching, event compaction and resumability apply to the whole agent tree, which is why they sit on the `App` (built by `build_app()` from settings) and not on individual agents. Everything beyond the plugins is off by default: compaction and resumability are still experimental in ADK 2.13, and caching only pays off with large stable prompts.
+Plugins, context caching, event compaction and resumability apply to the whole agent tree, which is why they sit on the `App` (built by `build_app()` from settings) and not on individual agents. Everything beyond the plugins is off by default: each one changes runtime behaviour, and caching only pays off with large stable prompts.
 
 ## Plugins and callbacks
 

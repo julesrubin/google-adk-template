@@ -47,4 +47,4 @@ The e2e tests do not judge model quality: use the dev UI (`just api`) or an eval
 
 ## Warnings
 
-`pyproject.toml` filters the expected `[EXPERIMENTAL]` warnings and a Starlette `httpx` deprecation so that a new warning stands out.
+`pyproject.toml` filters one known third-party deprecation (Starlette's `httpx` test client) so that any new warning, including an `[EXPERIMENTAL]` one from a newly adopted ADK API, stands out.

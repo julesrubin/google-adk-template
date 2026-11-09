@@ -30,6 +30,8 @@ Skip the split when the tool is pure ADK integration (calling another agent), th
 
 The model sends strings (`{"operation": "add"}`), so the tool's parameter is a `str`. The tool converts it with `Operation(operation)`, which validates and raises `ValueError` for an unknown value, and the service works with the type-safe enum. Validation, IDE support and documentation come for free, and the same enum feeds the prompt (the calculator's supported operations are rendered from it), so the prompt cannot drift from the code.
 
+A note on ADK 2.14: a tool parameter annotated with an `Enum` now receives the enum **member** (ADK converts the model's string for you). The template still takes a `str` and converts it itself, for three reasons: it does not depend on that behaviour, an unknown value fails inside the tool with an error message written for the model (instead of a validation error raised by the framework), and the usual pitfall of enum members (a `(str, Enum)` renders as `Operation.DIVIDE` in `str()` and f-strings) never reaches a message the model reads.
+
 ## Why tool errors go back to the model
 
 Tools raise `ToolExecutionError` carrying a message written for the model. ADK would normally propagate that exception and abort the whole conversation. `ToolErrorRecoveryPlugin` instead returns `{"error": "<message>"}` as the tool's response, so the model can explain ("I can't divide by zero") or retry with a valid value. This is why error messages should say what was wrong and what a valid value looks like. See [Plugins vs. callbacks](plugins-vs-callbacks.md).

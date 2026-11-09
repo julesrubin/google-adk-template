@@ -1,6 +1,6 @@
 # Contributing
 
-This template targets **ADK 2.13**. Some of the APIs it demonstrates are still experimental upstream, so the bar is slightly different from a fully stable project.
+This template targets **ADK 2.14**.
 
 ## Ground rules
 

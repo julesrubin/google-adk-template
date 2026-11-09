@@ -13,7 +13,7 @@ Goal: turn on an `App`-level feature, or change a conversation limit.
    ```
 
 2. **Restart the server.** `build_app()` reads the settings once, at import.
-3. **Expect warnings:** compaction and resumability are experimental in ADK 2.13 and log an `[EXPERIMENTAL]` warning.
+3. **Check resumability against your nodes:** a resumed run replays from the session history and a failed node runs again, so keep node bodies idempotent.
 4. **For caching, check the prefix size.** A cache only helps with a large stable prefix (`CONTEXT_CACHE_MIN_TOKENS`, default 2048); the demo prompts are too small to benefit. Keep volatile text in `dynamic.j2` so the static prefix stays valid.
 
 Every variable and default: [Configuration](../reference/configuration.md).
