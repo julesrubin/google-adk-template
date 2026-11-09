@@ -1,0 +1,12 @@
+---
+description: Per-request context for the time specialist.
+state_keys:
+  - "user:timezone"
+---
+{# Never let a dynamic template render empty: ADK still sends its framing block. #}
+{% if state.get('user:timezone') -%}
+The user's preferred timezone is {{ state['user:timezone'] }}. Use it whenever
+they do not name another one.
+{%- else -%}
+The user has no preferred timezone.
+{%- endif %}

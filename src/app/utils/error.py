@@ -18,6 +18,10 @@ class ErrorCode(Enum):
     # 3xxx: external dependency errors
     TOOL_EXECUTION_ERROR = 3001
 
+    # 4xxx: guardrails (conversation limits)
+    MAX_CONVERSATION_TURNS_EXCEEDED = 4001
+    MAX_CONVERSATION_TOKENS_EXCEEDED = 4002
+
 
 HTTP_STATUS_CODES = {
     ErrorCode.GENERIC_ERROR: 500,
@@ -26,6 +30,8 @@ HTTP_STATUS_CODES = {
     ErrorCode.INSTRUCTION_ERROR: 500,
     ErrorCode.WORKFLOW_ERROR: 500,
     ErrorCode.TOOL_EXECUTION_ERROR: 502,
+    ErrorCode.MAX_CONVERSATION_TURNS_EXCEEDED: 429,
+    ErrorCode.MAX_CONVERSATION_TOKENS_EXCEEDED: 429,
 }
 
 
@@ -36,6 +42,8 @@ ERROR_MESSAGES = {
     ErrorCode.INSTRUCTION_ERROR: "Instruction loading or rendering failed",
     ErrorCode.WORKFLOW_ERROR: "Workflow orchestration failed",
     ErrorCode.TOOL_EXECUTION_ERROR: "Tool execution failed",
+    ErrorCode.MAX_CONVERSATION_TURNS_EXCEEDED: "Conversation turn limit reached",
+    ErrorCode.MAX_CONVERSATION_TOKENS_EXCEEDED: "Conversation token limit reached",
 }
 
 

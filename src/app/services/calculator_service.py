@@ -46,7 +46,7 @@ class CalculatorClient:
         try:
             result = operations[operation](a, b)
         except ValueError as e:
-            raise ValueError(f"Operation '{operation}' failed: {str(e)}") from e
+            raise ValueError(f"Operation '{operation.value}' failed: {e}") from e
 
         return {
             "operation": operation.value,

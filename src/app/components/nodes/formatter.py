@@ -12,17 +12,19 @@ import logging
 
 from google.adk import Event
 
+from app.components.schemas.request import SpecialistResponse
+
 logger = logging.getLogger(__name__)
 
 
-def formatter(node_input) -> Event:
-    """Wrap whatever the selected branch produced into the final reply.
+def formatter(node_input: SpecialistResponse) -> Event:
+    """Surface the selected branch's answer as the final reply.
 
-    ``node_input`` may be a string (from subagents or ``apology_node``) or
-    any other serialisable value. We normalise to a string and surface it
-    as both the node's ``output`` (for tracing) and its ``message`` (for
-    the end user).
+    ``node_input`` is typed, so ADK validates it and turns the dict emitted by
+    a specialist's ``finish_task`` into a :class:`SpecialistResponse`. The text
+    goes out as both ``output`` (for tracing) and ``message`` (what the Web UI
+    renders).
     """
-    text = str(node_input).strip()
+    text = node_input.answer.strip()
     logger.info(f"Formatter emitting final message ({len(text)} chars)")
     return Event(output=text, message=text)

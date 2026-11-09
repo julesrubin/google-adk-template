@@ -5,14 +5,15 @@ description = "Production-ready ADK 2.0 agent template: graph workflows, collabo
 readme = "README.md"
 requires-python = ">=3.12,<4.0"
 dependencies = [
-    "ddtrace==3.18.0",
+    "ddtrace==4.16.1",
     "dotenv>=0.9.9",
-    "google-adk>=2.0.0b1",
+    "google-adk>=2.13.0,<3.0.0",
     "gunicorn>=23.0.0",
     "jinja2>=3.1.6",
     "pydantic>=2.11.4",
     "pydantic-settings>=2.10.0",
     "python-frontmatter>=1.1.0",
+    "tzdata>=2024.1",
 ]
 
 [build-system]
@@ -54,10 +55,17 @@ testpaths = ["src/test"]
 python_files = "test_*.py"
 python_functions = "should_*"
 asyncio_mode = "auto"
+filterwarnings = [
+    # Expected: these ADK features are experimental (and exercised on purpose).
+    "ignore:\\[EXPERIMENTAL\\]:UserWarning",
+    # Third-party noise from ddtrace/starlette's TestClient.
+    "ignore:Using `httpx` with `starlette.testclient`",
+]
 env = [
-    "D:GOOGLE_GENAI_USE_VERTEXAI=true",
+    "D:GOOGLE_GENAI_USE_ENTERPRISE=true",
     "D:GOOGLE_CLOUD_PROJECT=test-project",
     "D:GOOGLE_CLOUD_LOCATION=us-central1",
+    "MODEL=fake-model",
     "D:LOG_LEVEL=ERROR",
     "D:DEBUG=true",
 ]

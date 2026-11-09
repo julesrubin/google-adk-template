@@ -1,14 +1,17 @@
 # Contributing
 
-Thanks for your interest. This template targets **ADK 2.0 (Beta)**, so the contribution bar is slightly different from a stable project.
+This template targets **ADK 2.13**. Some of the APIs it demonstrates are still experimental upstream, so the bar is slightly different from a fully stable project.
 
 ## Ground rules
 
-1. **Verify ADK 2.0 API calls** against the official reference before submitting. Beta signatures may shift; never paper over an import error with a `try/except ImportError`.
-2. **Preserve the hexagonal layering.** Business logic in `services/` must not import `google.adk`. Tool wrappers are the only allowed ADK adapter surface.
-3. **Every subagent must declare a mode** (`task`, `single_turn`, or `chat`). Leaving it unset is a merge blocker.
-4. **Function nodes emit exactly one `Event(output=...)` per execution.** If you need more, use a dynamic workflow.
-5. **Tests are required.** Services, nodes, tool wrappers, and new subagents all need a test module.
+1. **Verify ADK API calls** against the official reference or the installed package before submitting. Never paper over an import error with `try/except ImportError`.
+2. **Preserve the layering.** `services/` must not import `google.adk`; tools are the only ADK adapter over services; `config/` imports nothing from `services/` or `components/` ([Project structure](docs/reference/project-structure.md#layers)).
+3. **Every subagent declares its `mode`** (`task`, `single_turn` or `chat`). Unset is a merge blocker.
+4. **Graph rules** (one `Event(output=...)` per node, route keys, name-bound parameters, `output_schema` on task agents...) are in [Workflow rules](docs/reference/workflow-rules.md#rules-that-bite).
+5. **Prompts live in `instructions/templates/<agent>/`**, never inline in Python. A `dynamic.j2` must never render empty ([Prompt templates](docs/reference/prompt-templates.md)).
+6. **Plugin or callback?** Whole-app behaviour is a plugin; behaviour for one agent is a callback ([About plugins and callbacks](docs/explanation/plugins-vs-callbacks.md)).
+7. **Never log user data at INFO** (tool argument values, message text): names and operations at INFO, values at DEBUG.
+8. **Tests are required** for services, nodes, tools, callbacks, plugins and new agents. Tests must never reach a real model ([Testing](docs/reference/testing.md)).
 
 ## Development loop
 
@@ -16,30 +19,22 @@ Thanks for your interest. This template targets **ADK 2.0 (Beta)**, so the contr
 just install       # uv sync
 just format        # ruff format
 just lint          # ruff check
-just test          # pytest + coverage
-just pre-commit    # all of the above — required before opening a PR
+just test          # pytest + coverage (no network)
+just pre-commit    # all of the above, required before opening a PR
 ```
 
-## Adding a new subagent
+## How to add things
 
-1. Create `src/app/components/subagents/<name>.py` with a module-level `<name>` export of type `Agent`.
-2. Set `mode=` explicitly. Choose:
-   - `single_turn` — pure classifier/formatter, parallelisable.
-   - `task` — worker that auto-returns; cannot have subagents.
-   - `chat` — user-facing or multi-level hierarchy.
-3. Add its import to `src/app/components/subagents/__init__.py`.
-4. Wire it into the root workflow's `edges`.
-5. Add a test module under `src/test/unit/components/subagents/`.
+See the [how-to guides](docs/README.md#how-to-guides): subagent, function node, tool, prompt, callback, plugin, skill, human approval, app features, second agent.
 
-## Adding a new function node
+## Documentation
 
-1. Create `src/app/components/nodes/<name>.py` with a function returning `Event`.
-2. Export it from `src/app/components/nodes/__init__.py`.
-3. Add a test under `src/test/unit/components/nodes/`.
+Docs follow [Diátaxis](https://diataxis.fr/): put a page where its **reader's need** places it (tutorial, how-to, reference or explanation), keep each fact in one place, and link instead of repeating.
 
 ## PR checklist
 
 - [ ] `just pre-commit` passes locally
-- [ ] New behaviour has tests
-- [ ] Any new ADK 2.0 API is documented in `docs/WORKFLOW_PATTERNS.md` if non-trivial
-- [ ] `README.md` flow diagram updated if the graph shape changed
+- [ ] New behaviour has tests; no test can reach a real model
+- [ ] The README flow diagram is updated if the graph shape changed
+- [ ] The relevant docs page is updated in its category, and the [docs index](docs/README.md) lists any new page
+- [ ] Notable changes are added to [docs/CHANGELOG.md](docs/CHANGELOG.md)

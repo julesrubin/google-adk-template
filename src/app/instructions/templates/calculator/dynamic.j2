@@ -1,0 +1,11 @@
+---
+description: Per-request context for the calculator specialist.
+state_keys:
+  - "user:name"
+---
+{# Never let a dynamic template render empty: ADK still sends its framing block. #}
+{% if state.get('user:name') -%}
+The user's name is {{ state['user:name'] }}; address them by name.
+{%- else -%}
+The user's name is unknown; do not address them by name.
+{%- endif %}

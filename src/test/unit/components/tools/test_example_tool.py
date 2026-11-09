@@ -35,3 +35,7 @@ class TestGetCurrentTimeTool:
     def should_accept_timezone(self, mock_tool_context):
         result = get_current_time("Europe/Paris", mock_tool_context)
         assert result["timezone"] == "Europe/Paris"
+
+    def should_wrap_unknown_timezone_as_tool_error(self, mock_tool_context):
+        with pytest.raises(ToolExecutionError):
+            get_current_time("Mars/Olympus", mock_tool_context)

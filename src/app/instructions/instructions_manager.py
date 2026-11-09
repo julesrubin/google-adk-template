@@ -1,183 +1,146 @@
-"""Instructions Manager — load and render Jinja2 templates with frontmatter."""
+"""Instructions manager — load prompts from ``templates/<agent>/*.j2``.
+
+Each agent owns a folder with up to two Jinja2 files (YAML frontmatter + body):
+
+``static.j2``
+    Rendered **once at import time** by this module with the variables you pass
+    in (settings, enums from services...). The result goes to
+    ``LlmAgent(static_instruction=...)``: it is sent as the system instruction,
+    never goes through ADK's ``{placeholder}`` substitution, and keeps the
+    context cache valid. Its frontmatter carries the agent ``description``.
+
+``dynamic.j2``
+    Rendered **at request time** by ADK itself, via
+    ``inject_session_state(..., use_jinja2=True)``, so it can read session
+    state (``state.get('user:name')``) and artifacts (``artifact('file')``).
+    The result goes to ``LlmAgent(instruction=provider)``. ADK sandboxes this
+    engine and makes undefined variables raise, hence ``state.get(...)``.
+"""
 
 import logging
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Any, Literal
 
 import frontmatter
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateError, meta
+from google.adk.agents.readonly_context import ReadonlyContext
+from google.adk.utils.instructions_utils import inject_session_state
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateError
 
 from app.utils.error import InstructionError
 
 logger = logging.getLogger(__name__)
 
+TemplateKind = Literal["static", "dynamic"]
+InstructionProvider = Callable[[ReadonlyContext], Awaitable[str]]
+
 
 class InstructionsManager:
-    """Manager for loading and rendering Jinja2 instruction templates."""
+    """Load and render the per-agent instruction templates."""
 
-    _env = None
+    _env: Environment | None = None
+
+    @staticmethod
+    def _templates_dir() -> Path:
+        from app.config.settings import settings
+
+        return Path(settings.INSTRUCTIONS_DIR)
 
     @classmethod
-    def _get_env(cls, templates_dir: str = None):
-        """Return (and lazily create) the module-level Jinja environment."""
-        if templates_dir is None:
-            from app.config.settings import settings
-
-            templates_dir = settings.INSTRUCTIONS_DIR
-
+    def _get_env(cls) -> Environment:
+        """Return (and lazily create) the Jinja environment for static prompts."""
         if cls._env is None:
-            loader = FileSystemLoader(templates_dir)
             cls._env = Environment(
-                loader=loader,
+                loader=FileSystemLoader(cls._templates_dir()),
                 undefined=StrictUndefined,
             )
         return cls._env
 
-    @staticmethod
-    def _load_frontmatter(template: str):
-        """Load and parse a template file, returning the frontmatter Post object."""
-        env = InstructionsManager._get_env()
-        template_path = f"{template}.j2"
-
+    @classmethod
+    def _load(cls, agent: str, kind: TemplateKind) -> tuple[frontmatter.Post, str]:
+        """Parse ``<agent>/<kind>.j2`` and return ``(post, template_path)``."""
+        template_path = f"{agent}/{kind}.j2"
+        path = cls._templates_dir() / template_path
         try:
-            with open(env.loader.get_source(env, template_path)[1]) as file:
-                return frontmatter.load(file), template_path
+            return frontmatter.load(path), template_path
         except FileNotFoundError as e:
-            error_msg = f"Template file not found: {template_path}"
-            logger.error(error_msg)
+            msg = f"Template file not found: {template_path}"
+            logger.error(msg)
             raise InstructionError(
-                message=error_msg,
-                details={"template": template, "template_path": template_path},
+                message=msg, details={"agent": agent, "template_path": template_path}
             ) from e
         except Exception as e:
-            error_msg = f"Failed to load template: {template_path}"
-            logger.error(f"{error_msg}: {str(e)}")
+            msg = f"Failed to load template: {template_path}"
+            logger.error(f"{msg}: {e}")
             raise InstructionError(
-                message=error_msg,
+                message=msg,
                 details={
-                    "template": template,
+                    "agent": agent,
                     "template_path": template_path,
                     "error": str(e),
                 },
             ) from e
 
-    @staticmethod
-    def get_instructions(template, **kwargs):
-        """Render a ``.j2`` template, raising :class:`InstructionError` on failure."""
-        env = InstructionsManager._get_env()
-        template_path = f"{template}.j2"
-        logger.info(f"Loading instructions template: {template_path}")
-
-        try:
-            with open(env.loader.get_source(env, template_path)[1]) as file:
-                post = frontmatter.load(file)
-        except FileNotFoundError as e:
-            error_msg = f"Template file not found: {template_path}"
-            logger.error(error_msg)
-            raise InstructionError(
-                message=error_msg,
-                details={"template": template, "template_path": template_path},
-            ) from e
-        except Exception as e:
-            error_msg = f"Failed to load template: {template_path}"
-            logger.error(f"{error_msg}: {str(e)}")
-            raise InstructionError(
-                message=error_msg,
-                details={
-                    "template": template,
-                    "template_path": template_path,
-                    "error": str(e),
-                },
-            ) from e
-
-        template_obj = env.from_string(post.content)
-        try:
-            rendered = template_obj.render(**kwargs)
-            logger.debug(
-                f"Successfully rendered '{template_path}' with {len(kwargs)} variables"
-            )
-            return rendered
-        except TemplateError as e:
-            error_msg = f"Error rendering template '{template_path}'"
-            logger.error(f"{error_msg}: {str(e)}")
-            raise InstructionError(
-                message=error_msg,
-                details={
-                    "template": template,
-                    "template_path": template_path,
-                    "variables": list(kwargs.keys()),
-                    "error": str(e),
-                },
-            ) from e
-
-    @staticmethod
-    def get_description(template):
-        """
-        Load the agent_description field from a template's frontmatter.
-
-        Args:
-            template: Template name (without .j2 extension)
-
-        Returns:
-            str: Agent description from the 'agent_description' frontmatter field
-
-        Raises:
-            InstructionError: If template loading fails or the field is missing
-        """
-        logger.info(f"Loading agent_description from template: {template}.j2")
-        post, template_path = InstructionsManager._load_frontmatter(template)
-
+    @classmethod
+    def get_description(cls, agent: str) -> str:
+        """Return the ``description`` frontmatter field of ``<agent>/static.j2``."""
+        post, template_path = cls._load(agent, "static")
         description = post.metadata.get("description")
         if not description:
-            error_msg = f"Missing 'description' frontmatter field in: {template_path}"
-            logger.error(error_msg)
             raise InstructionError(
-                message=error_msg,
-                details={"template": template, "template_path": template_path},
+                message=f"Missing 'description' frontmatter field in: {template_path}",
+                details={"agent": agent, "template_path": template_path},
             )
+        return str(description).strip()
 
-        return description.strip()
-
-    @staticmethod
-    def get_template_info(template):
-        """Return template metadata and the set of undeclared Jinja variables."""
-        env = InstructionsManager._get_env()
-        template_path = f"{template}.j2"
-        logger.info(f"Getting template info for: {template_path}")
-
+    @classmethod
+    def get_static(cls, agent: str, **variables: Any) -> str:
+        """Render ``<agent>/static.j2`` once; use it as ``static_instruction``."""
+        post, template_path = cls._load(agent, "static")
+        logger.info(f"Rendering static instructions: {template_path}")
         try:
-            with open(env.loader.get_source(env, template_path)[1]) as file:
-                post = frontmatter.load(file)
-        except FileNotFoundError as e:
+            return cls._get_env().from_string(post.content).render(**variables).strip()
+        except TemplateError as e:
+            msg = f"Error rendering template '{template_path}'"
+            logger.error(f"{msg}: {e}")
             raise InstructionError(
-                message=f"Template file not found: {template_path}",
-                details={"template": template, "template_path": template_path},
-            ) from e
-        except Exception as e:
-            raise InstructionError(
-                message=f"Failed to load template: {template_path}",
+                message=msg,
                 details={
-                    "template": template,
+                    "agent": agent,
                     "template_path": template_path,
+                    "variables": list(variables),
                     "error": str(e),
                 },
             ) from e
 
-        try:
-            ast = env.parse(post.content)
-            variables = meta.find_undeclared_variables(ast)
-        except Exception as e:
-            raise InstructionError(
-                message=f"Failed to parse template: {template_path}",
-                details={
-                    "template": template,
-                    "template_path": template_path,
-                    "error": str(e),
-                },
-            ) from e
+    @classmethod
+    def get_provider(cls, agent: str) -> InstructionProvider:
+        """Return an ADK ``InstructionProvider`` for ``<agent>/dynamic.j2``.
 
+        ADK skips ``{placeholder}`` substitution when ``instruction`` is a
+        callable, so the provider renders the template itself through
+        ``inject_session_state(use_jinja2=True)``.
+        """
+        post, _ = cls._load(agent, "dynamic")
+        source = post.content
+
+        async def provider(readonly_context: ReadonlyContext) -> str:
+            return (
+                await inject_session_state(source, readonly_context, use_jinja2=True)
+            ).strip()
+
+        provider.__name__ = f"{agent}_dynamic_instruction"
+        return provider
+
+    @classmethod
+    def get_template_info(cls, agent: str, kind: TemplateKind = "static") -> dict:
+        """Return the frontmatter metadata of one template."""
+        post, _ = cls._load(agent, kind)
         return {
-            "name": template,
+            "name": agent,
+            "kind": kind,
             "description": post.metadata.get("description", "No description provided"),
             "author": post.metadata.get("author", "Unknown"),
-            "variables": list(variables),
+            "state_keys": list(post.metadata.get("state_keys", [])),
             "frontmatter": post.metadata,
         }

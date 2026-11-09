@@ -54,7 +54,7 @@ build:
 [group('docker')]
 run:
     cd {{ source_directory() }} && docker run -p 8000:8000 \
-        -e GOOGLE_GENAI_USE_VERTEXAI="${GOOGLE_GENAI_USE_VERTEXAI}" \
+        -e GOOGLE_GENAI_USE_ENTERPRISE="${GOOGLE_GENAI_USE_ENTERPRISE}" \
         -e GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
         -e GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION}" \
         adk2-agent-template:latest local

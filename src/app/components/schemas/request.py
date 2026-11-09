@@ -15,8 +15,13 @@ class Classification(BaseModel):
     )
 
 
-class FinalResponse(BaseModel):
-    """Output of the formatter node — the message returned to the user."""
+class SpecialistRequest(BaseModel):
+    """Input of the specialist subagents (built by the dispatcher)."""
 
-    category: Category
-    message: str
+    request: str = Field(description="The user's original request, verbatim.")
+
+
+class SpecialistResponse(BaseModel):
+    """Output of every specialist branch (and of the apology node)."""
+
+    answer: str = Field(description="The final, user-facing answer.")

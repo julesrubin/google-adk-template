@@ -64,7 +64,7 @@ class TestCalculatorClientCalculate:
         assert set(result.keys()) == {"operation", "a", "b", "result"}
 
     def should_wrap_division_by_zero_with_context(self):
-        with pytest.raises(ValueError, match="Operation 'Operation.DIVIDE' failed"):
+        with pytest.raises(ValueError, match="Operation 'divide' failed"):
             CalculatorClient().calculate(Operation.DIVIDE, 10, 0)
 
 

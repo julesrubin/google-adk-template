@@ -40,7 +40,13 @@ def get_current_time(
 ) -> dict:
     """Thin ADK adapter around :func:`time_client.get_current_time_info`."""
     logger.info(f"Get current time tool called: {timezone or 'UTC'}")
-    return time_client.get_current_time_info(timezone)
+    try:
+        return time_client.get_current_time_info(timezone)
+    except ValueError as e:
+        raise ToolExecutionError(
+            message=str(e),
+            details={"timezone": timezone},
+        ) from e
 
 
 calculate_tool = FunctionTool(func=calculate)
