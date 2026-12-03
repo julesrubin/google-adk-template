@@ -1,0 +1,139 @@
+name: ADK release analysis
+
+# When Dependabot bumps google-adk on main (PR labelled adk-release + v2), an
+# agent reads the release notes and opens issues for features the template could
+# demonstrate. Run it by hand (workflow_dispatch) to try the prompt: dry run is
+# on by default and creates nothing.
+
+on:
+  pull_request:
+    types: [opened, reopened, labeled]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      from_version:
+        description: Previous google-adk version (e.g. 2.14.0)
+        required: true
+      to_version:
+        description: New google-adk version (e.g. 2.15.1)
+        required: true
+      dry_run:
+        description: Print the proposals instead of creating issues
+        type: boolean
+        default: true
+
+concurrency:
+  group: adk-release-analysis-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  analyse:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        contains(github.event.pull_request.labels.*.name, 'adk-release') &&
+        contains(github.event.pull_request.labels.*.name, 'v2') &&
+        (github.event.action != 'labeled' ||
+          github.event.label.name == 'adk-release' ||
+          github.event.label.name == 'v2')
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write # Claude GitHub App token (OIDC)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Resolve versions
+        id: versions
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          IN_FROM: ${{ inputs.from_version }}
+          IN_TO: ${{ inputs.to_version }}
+        run: |
+          set -euo pipefail
+          lock_version() {
+            python3 - "$1" <<'PY'
+          import sys, tomllib
+          with open(sys.argv[1], "rb") as f:
+              data = tomllib.load(f)
+          print(next(p["version"] for p in data["package"] if p["name"] == "google-adk"))
+          PY
+          }
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            from="$IN_FROM"; to="$IN_TO"
+          else
+            git fetch --depth=1 origin "$BASE"
+            git show FETCH_HEAD:uv.lock > "$RUNNER_TEMP/base.lock"
+            from=$(lock_version "$RUNNER_TEMP/base.lock")
+            to=$(lock_version uv.lock)
+          fi
+          for v in "$from" "$to"; do
+            [[ "$v" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "::error::Not a version: $v"; exit 1; }
+          done
+          if [ "$from" = "$to" ]; then
+            echo "google-adk unchanged ($from): nothing to analyse."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "from=$from" >> "$GITHUB_OUTPUT"
+          echo "to=$to" >> "$GITHUB_OUTPUT"
+
+      - name: Render prompt
+        id: prompt
+        if: steps.versions.outputs.skip == 'false'
+        env:
+          FROM: ${{ steps.versions.outputs.from }}
+          TO: ${{ steps.versions.outputs.to }}
+          PR: ${{ github.event.pull_request.number }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, uuid
+          pr = os.environ["PR"]
+          dry = os.environ["DRY_RUN"] == "true"
+          read = ("Read,Grep,Glob,Bash(gh api repos/google/adk-python/releases:*),"
+                  "Bash(gh issue list:*)")
+          if dry:
+              mode = "dry run"
+              action = ("This is a dry run: do NOT create issues or comments. Print each "
+                        "proposal in full, exactly as the issue would read.")
+              tools = read
+          else:
+              mode = "live"
+              action = "Create each issue with `gh issue create` (labels `adk-feature` and `v2`)."
+              tools = read + ",Bash(gh issue create:*)"
+              if pr:
+                  action += (f" Then post one comment on PR #{pr} with `gh pr comment {pr}` "
+                             "listing the issue links, or saying that nothing was proposed.")
+                  tools += ",Bash(gh pr comment:*)"
+          text = pathlib.Path(".github/adk-watch/prompt.md").read_text()
+          for key, value in {"FROM": os.environ["FROM"], "TO": os.environ["TO"],
+                             "PR": pr or "none", "MODE": mode, "ACTION": action}.items():
+              text = text.replace("{{" + key + "}}", value)
+          delim = "EOF_" + uuid.uuid4().hex
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"tools={tools}\n")
+              out.write(f"text<<{delim}\n{text}\n{delim}\n")
+          PY
+
+      - name: Analyse release notes
+        if: steps.versions.outputs.skip == 'false'
+        uses: ./.github/actions/run-agent
+        with:
+          agent: claude
+          prompt: ${{ steps.prompt.outputs.text }}
+          allowed-tools: ${{ steps.prompt.outputs.tools }}
+          api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          gh-token: ${{ github.token }}
+          allowed-bots: dependabot[bot]
