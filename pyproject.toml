@@ -76,4 +76,19 @@ dev = [
     "pytest-cov>=7.0.0",
     "pytest-env>=1.2.0",
     "ruff>=0.14.7",
+    "ty>=1.1.0",
 ]
+
+[tool.ty.rules]
+# ADK 2 models accept extra fields (e.g. ``Event(route=...)``); ty reads them as
+# discarded Pydantic arguments.
+pydantic-discarded-extra-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/test/**"]
+
+[tool.ty.overrides.rules]
+# Tests assert on Optional ADK fields right after building them; a failure there
+# is already a failed test.
+missing-union-attribute = "ignore"
+not-subscriptable = "ignore"

@@ -29,6 +29,7 @@ This repository keeps two versions of the template ([ADK 1 vs ADK 2](docs/explan
 just install       # uv sync
 just format        # ruff format
 just lint          # ruff check
+just typecheck     # ty check
 just test          # pytest + coverage (no network)
 just pre-commit    # all of the above, required before opening a PR
 ```

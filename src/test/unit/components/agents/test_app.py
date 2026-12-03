@@ -28,9 +28,11 @@ class TestAppExport:
         assert kinds == {ToolErrorRecoveryPlugin, MaxTurnsPlugin, MaxTokensPlugin}
 
     def should_wire_the_conversation_limits_from_settings(self):
-        plugins = {type(p): p for p in agent_module.build_plugins()}
-        assert plugins[MaxTurnsPlugin].max_turns == settings.MAX_CONVERSATION_TURNS
-        assert plugins[MaxTokensPlugin].max_tokens == settings.MAX_CONVERSATION_TOKENS
+        plugins = agent_module.build_plugins()
+        turns = next(p for p in plugins if isinstance(p, MaxTurnsPlugin))
+        tokens = next(p for p in plugins if isinstance(p, MaxTokensPlugin))
+        assert turns.max_turns == settings.MAX_CONVERSATION_TURNS
+        assert tokens.max_tokens == settings.MAX_CONVERSATION_TOKENS
 
     def should_skip_a_guardrail_set_to_zero(self, monkeypatch):
         monkeypatch.setattr(settings, "MAX_CONVERSATION_TURNS", 0)

@@ -36,7 +36,7 @@ def calculate(
 
 def get_current_time(
     timezone: Optional[str] = None,
-    tool_context: ToolContext = None,
+    tool_context: ToolContext | None = None,
 ) -> dict:
     """Thin ADK adapter around :func:`time_client.get_current_time_info`."""
     logger.info(f"Get current time tool called: {timezone or 'UTC'}")

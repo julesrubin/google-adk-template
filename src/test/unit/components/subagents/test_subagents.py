@@ -44,7 +44,9 @@ class TestSpecialists:
             assert callable(agent.instruction)
 
     def should_render_supported_operations_from_the_service(self):
-        assert "`divide`" in calculator_agent.static_instruction
+        static = calculator_agent.static_instruction
+        assert isinstance(static, str)
+        assert "`divide`" in static
 
     def should_have_the_calculate_tool(self):
         # ADK auto-injects ``finish_task`` for task-mode agents, so only check

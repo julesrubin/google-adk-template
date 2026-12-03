@@ -53,8 +53,8 @@ class AppError(Exception):
     def __init__(
         self,
         error_code: ErrorCode,
-        message: str = None,
-        details: dict = None,
+        message: str | None = None,
+        details: dict | None = None,
     ):
         self.error_code = error_code
         self.status_code = HTTP_STATUS_CODES.get(error_code, 500)
@@ -76,27 +76,27 @@ class AppError(Exception):
 
 
 class InvalidInputError(AppError):
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(ErrorCode.INVALID_INPUT, message, details)
 
 
 class ConfigurationError(AppError):
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(ErrorCode.CONFIGURATION_ERROR, message, details)
 
 
 class InstructionError(AppError):
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(ErrorCode.INSTRUCTION_ERROR, message, details)
 
 
 class WorkflowError(AppError):
     """Raised when an ADK 2.0 workflow fails to orchestrate correctly."""
 
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(ErrorCode.WORKFLOW_ERROR, message, details)
 
 
 class ToolExecutionError(AppError):
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(ErrorCode.TOOL_EXECUTION_ERROR, message, details)

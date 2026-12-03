@@ -22,10 +22,11 @@ def log_classification(
     """
     if llm_response.partial:
         return None
+    parts = llm_response.content.parts if llm_response.content else None
+    text = parts[0].text if parts else None
     try:
-        text = llm_response.content.parts[0].text
-        category = json.loads(text).get("category")
-    except (AttributeError, IndexError, TypeError, ValueError):
+        category = json.loads(text).get("category") if text else None
+    except (AttributeError, ValueError):
         category = None
     logger.info(f"[agent:{callback_context.agent_name}] classified as: {category}")
     return None

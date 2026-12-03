@@ -20,7 +20,7 @@ Each agent owns a folder with up to two Jinja2 files (YAML frontmatter + body):
 import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import frontmatter
 from google.adk.agents.readonly_context import ReadonlyContext
@@ -62,7 +62,7 @@ class InstructionsManager:
         template_path = f"{agent}/{kind}.j2"
         path = cls._templates_dir() / template_path
         try:
-            return frontmatter.load(path), template_path
+            return frontmatter.load(str(path)), template_path
         except FileNotFoundError as e:
             msg = f"Template file not found: {template_path}"
             logger.error(msg)
@@ -141,6 +141,6 @@ class InstructionsManager:
             "kind": kind,
             "description": post.metadata.get("description", "No description provided"),
             "author": post.metadata.get("author", "Unknown"),
-            "state_keys": list(post.metadata.get("state_keys", [])),
+            "state_keys": list(cast("list[str]", post.metadata.get("state_keys", []))),
             "frontmatter": post.metadata,
         }
