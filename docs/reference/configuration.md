@@ -18,8 +18,8 @@ Settings are Pydantic `BaseSettings` (`src/app/config/settings.py`), validated a
 |---|---|---|
 | `MODEL` | `gemini-2.5-flash` | Model used by the agent |
 | `AGENT_NAME` | `template_agent` | The agent's own name. It is **not** the application name: ADK names the application after the agent folder (`root`) |
-| `APP_NAME`, `APP_DESCRIPTION` | see settings | API documentation metadata, returned by `/health` |
-| `APP_VERSION` | `0.1.0` | A plain default, returned by `/health` |
+| `APP_NAME`, `APP_DESCRIPTION` | see settings | API documentation metadata |
+| `APP_VERSION` | `0.1.0` | A plain default |
 | `PROJECT_NAME` | `adk-agent-template` | Identifier used in paths and naming |
 | `HOST`, `PORT` | `0.0.0.0`, `8000` | |
 | `DEBUG` | `false` | |
@@ -28,11 +28,11 @@ Settings are Pydantic `BaseSettings` (`src/app/config/settings.py`), validated a
 
 ## Endpoints
 
-`/health` (custom, `application.py`, returns `status`, `app` and `version`), `/docs`, and the ADK dev UI with ADK's own routes (`/list-apps`, `/run`, `/apps/{app}/users/{user}/sessions`...). ADK 1.19 has no `/health`; later 1.x releases do, and would shadow the custom one ([About the architecture](../explanation/architecture.md#settings-errors-health)).
+`/health` and `/version` (ADK's own), `/docs`, and the ADK dev UI with ADK's own routes (`/list-apps`, `/run`, `/apps/{app}/users/{user}/sessions`...). The template defines no health route ([About the architecture](../explanation/architecture.md#settings-errors-health)).
 
 ## Sessions
 
-No session service is configured, so ADK 1.19 keeps sessions **in memory**: they are lost when the server restarts. `get_fast_api_app` accepts `session_service_uri`, `artifact_service_uri` and `memory_service_uri` for persistent storage; this template does not set them.
+No session service is configured, so ADK 1.39 uses its default: local `.adk` storage next to the agents when that directory is writable, and in memory on Cloud Run, Kubernetes or a read-only directory. `get_fast_api_app` accepts `session_service_uri`, `artifact_service_uri` and `memory_service_uri` for persistent storage; this template does not set them.
 
 ## Telemetry and tracing
 

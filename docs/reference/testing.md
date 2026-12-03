@@ -2,7 +2,7 @@
 
 > **ADK 1 (`v1`)** · Same page for ADK 2: [`main`](https://github.com/julesrubin/google-adk-template/blob/main/docs/reference/testing.md) · What differs: [ADK 1 vs ADK 2](../explanation/adk1-vs-adk2.md)
 
-Run with `just test` (pytest + coverage) or `just pre-commit` (format + lint + typecheck + test). The suite is **159 tests at 83% coverage**, and no test calls a model.
+Run with `just test` (pytest + coverage) or `just pre-commit` (format + lint + typecheck + test). The suite is **159 tests at 84% coverage**, and no test calls a model.
 
 ## What is tested where
 

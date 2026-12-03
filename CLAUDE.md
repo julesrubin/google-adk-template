@@ -4,9 +4,9 @@ Guidance for Claude Code working on this ADK 1 agent template. Keep this file sh
 
 ## Project overview
 
-Template for **Google ADK 1.x** agents (the `v1` branch, frozen on `google-adk>=1.19.0`): a single `LlmAgent` with tools and lifecycle callbacks, a framework-independent services layer, typed settings, a Jinja2 prompt and Docker deployment. The demo domain (calculator + time) is deliberately simple so the architecture stays in focus. The ADK 2 template lives on `main`.
+Template for **Google ADK 1.x** agents (the `v1` branch, frozen on `google-adk>=1.39.1`): a single `LlmAgent` with tools and lifecycle callbacks, a framework-independent services layer, typed settings, a Jinja2 prompt and Docker deployment. The demo domain (calculator + time) is deliberately simple so the architecture stays in focus. The ADK 2 template lives on `main`.
 
-When imports or signatures don't match, check the **installed package** (ADK 1.19) rather than the latest ADK docs: ADK 2 features (agent modes, graph workflows, Jinja2-rendered instructions) do not exist here.
+When imports or signatures don't match, check the **installed package** (ADK 1.39) rather than the latest ADK docs: ADK 2 features (agent modes, graph workflows, Jinja2-rendered instructions) do not exist here.
 
 ## Claude Code execution policy
 
@@ -52,11 +52,11 @@ When you change behaviour, update the page in its category (and its counterpart 
 3. **Tools:** annotate a closed set of values with the enum (ADK puts the allowed values in the tool schema) but expect a plain string and convert it with `Operation(operation)`. Tools raise `ToolExecutionError`; nothing here handles it, so it aborts the request (HTTP 500).
 4. **Prompts** live in `instructions/templates/`, never inline. ADK substitutes identifier-like `{x}` in a string `instruction` and raises `KeyError` when the key is missing; use `{x?}` for optional state. The prompt is rendered once at import.
 5. **Callbacks** attach to the single agent. Don't log user data at INFO in new code (the shipped `log_before_tool` logs arguments at INFO: a known exception).
-6. **`/health` is custom** because ADK 1.19 has none; later 1.x releases register their own and would shadow it.
+6. **`/health` is ADK's own** (ADK 1.39 registers it with `/version`): do not define a health route, it would be shadowed.
 7. **This branch is frozen:** fixes that also apply to ADK 1.x only, no dependency bumps. `main` is ADK 2 and takes new work; backport a fix with a cherry-pick PR targeting `v1`; never merge between the branches.
 8. **Tests never call a real model**, and keep coverage at or above 83%.
 9. **Style:** Ruff, 88 columns, type hints, Google-style docstrings, `should_*` test names; comments only where the code isn't self-evident.
 
 ## MCP usage
 
-Use Context7 for ADK docs lookup, and verify ADK 1.x specifics against the installed package (this branch targets 1.19), since the latest docs describe ADK 2.
+Use Context7 for ADK docs lookup, and verify ADK 1.x specifics against the installed package (this branch targets 1.39), since the latest docs describe ADK 2.

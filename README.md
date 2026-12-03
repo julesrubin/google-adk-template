@@ -17,7 +17,7 @@
 
 # ADK 1 Agent Template
 
-> **This is the ADK 1 template** (the `v1` branch), frozen on `google-adk>=1.19.0` and maintained for fixes only. New projects should start from [`main`](https://github.com/julesrubin/google-adk-template/tree/main), the ADK 2 template. See [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
+> **This is the ADK 1 template** (the `v1` branch), frozen on `google-adk>=1.39.1` and maintained for fixes only. New projects should start from [`main`](https://github.com/julesrubin/google-adk-template/tree/main), the ADK 2 template. See [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
 
 Production-ready template for building Google ADK agents with clean architecture and best practices: a single `LlmAgent` with tools, a services layer, typed settings, lifecycle callbacks, and Docker deployment.
 
@@ -28,7 +28,7 @@ This repository keeps two versions of the template, the way ADK keeps 1.x and 2.
 | Branch | ADK | Status |
 |---|---|---|
 | [`main`](https://github.com/julesrubin/google-adk-template/tree/main) | 2.x (`google-adk>=2.14,<3`) | Default; all new work |
-| **`v1`** (this branch) | 1.x, frozen on `google-adk>=1.19.0` | Maintenance only |
+| **`v1`** (this branch) | 1.x, frozen on `google-adk>=1.39.1` | Maintenance only |
 
 To start from ADK 1, use "Use this template" with *Include all branches*, or `git checkout v1`.
 
@@ -86,8 +86,8 @@ The docs follow the [Diátaxis](https://diataxis.fr/) method; see the [documenta
 
 - **A failing tool aborts the request.** ADK propagates an exception raised by a tool, so for example a division by zero ends the run with HTTP 500 instead of reaching the model ([About services and tools](docs/explanation/services-and-tools.md#tool-errors)). The ADK 2 template recovers from tool errors.
 - **The time tool returns UTC time** labelled with whatever timezone was requested, and accepts any name. It is a documented simplification.
-- **Sessions are kept in memory** (ADK 1.19's default) and are lost when the server restarts; the dev web UI is always enabled (`web=True` in `application.py`).
-- **`/health` is a custom endpoint** because ADK 1.19 has none. Later 1.x releases register their own, which would shadow it: remove the custom route if this branch is bumped ([About the architecture](docs/explanation/architecture.md#settings-errors-health)).
+- **Session storage is ADK's default** (local `.adk` storage when the agents directory is writable, in memory on Cloud Run or a read-only directory); the dev web UI is always enabled (`web=True` in `application.py`).
+- **`/health` and `/version` are ADK's own** (ADK 1.39 registers them); the template defines no health route ([About the architecture](docs/explanation/architecture.md#settings-errors-health)).
 - **The prompt is read once**, at startup: restart the server after editing it.
 - **Tests never run the agent**, so a real conversation is not covered; try it in the dev UI.
 

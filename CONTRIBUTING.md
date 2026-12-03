@@ -1,10 +1,10 @@
 # Contributing to Google ADK Template
 
-Thank you for your interest in contributing! This is the **ADK 1** branch (`v1`) of the template, frozen on `google-adk>=1.19.0`. The ADK 2 template lives on `main`; see [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
+Thank you for your interest in contributing! This is the **ADK 1** branch (`v1`) of the template, frozen on `google-adk>=1.39.1`. The ADK 2 template lives on `main`; see [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
 
 ## Ground rules
 
-1. **Verify ADK API calls** against ADK 1.19 (the installed package) before submitting. Features of ADK 2 (agent modes, graph workflows, Jinja2-rendered instructions) do not exist here.
+1. **Verify ADK API calls** against ADK 1.39 (the installed package) before submitting. Features of ADK 2 (agent modes, graph workflows, Jinja2-rendered instructions) do not exist here.
 2. **Preserve the layering.** `services/` must not import `google.adk`; tools are the only ADK adapter over services; `config/` imports nothing from `services/` or `components/` ([Project structure](docs/reference/project-structure.md#layers)).
 3. **Keep this branch frozen.** Only fixes that also apply to ADK 1.x land here, and dependency versions stay as they are; bumping ADK is decided separately.
 4. **The exported agent variable is always `root_agent`**, whatever the agent folder is called.
@@ -17,7 +17,7 @@ Thank you for your interest in contributing! This is the **ADK 1** branch (`v1`)
 This repository keeps two versions of the template ([ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md)):
 
 - **`main`** is ADK 2 and takes all new work.
-- **`v1`** is ADK 1, frozen on `google-adk>=1.19.0`. It only gets fixes that also apply to ADK 1.x.
+- **`v1`** is ADK 1, frozen on `google-adk>=1.39.1`. It only gets fixes that also apply to ADK 1.x.
 - A fix that applies to both is made on `main` first, then **backported with a cherry-pick PR that targets `v1`**.
 - **Never merge `v1` into `main`** (or the reverse): the two histories are meant to stay separate, as in `google/adk-python`.
 - A documentation page that exists on both branches is changed on both, and a page that is shared word for word (the [comparison page](docs/explanation/adk1-vs-adk2.md)) stays identical.
