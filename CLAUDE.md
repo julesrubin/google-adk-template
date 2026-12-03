@@ -17,8 +17,9 @@ just install      # uv sync
 just api          # dev API server
 just format       # ruff format
 just lint         # ruff check
+just typecheck    # ty check
 just test         # pytest + coverage
-just pre-commit   # format + lint + test
+just pre-commit   # format + lint + typecheck + test
 just build        # docker build
 just run          # docker run
 ```

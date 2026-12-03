@@ -45,8 +45,8 @@ class AppError(Exception):
     def __init__(
         self,
         error_code: ErrorCode,
-        message: str = None,
-        details: dict = None,
+        message: str | None = None,
+        details: dict | None = None,
     ):
         self.error_code = error_code
         self.status_code = HTTP_STATUS_CODES.get(error_code, 500)
@@ -73,7 +73,7 @@ class AppError(Exception):
 class InvalidInputError(AppError):
     """Raised when input validation fails."""
 
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(
             error_code=ErrorCode.INVALID_INPUT,
             message=message,
@@ -84,7 +84,7 @@ class InvalidInputError(AppError):
 class ConfigurationError(AppError):
     """Raised when configuration is invalid or missing."""
 
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(
             error_code=ErrorCode.CONFIGURATION_ERROR,
             message=message,
@@ -95,7 +95,7 @@ class ConfigurationError(AppError):
 class InstructionError(AppError):
     """Raised when instruction loading or rendering fails."""
 
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(
             error_code=ErrorCode.INSTRUCTION_ERROR,
             message=message,
@@ -106,7 +106,7 @@ class InstructionError(AppError):
 class ToolExecutionError(AppError):
     """Raised when tool execution fails."""
 
-    def __init__(self, message: str = None, details: dict = None):
+    def __init__(self, message: str | None = None, details: dict | None = None):
         super().__init__(
             error_code=ErrorCode.TOOL_EXECUTION_ERROR,
             message=message,
