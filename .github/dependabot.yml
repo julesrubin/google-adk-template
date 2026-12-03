@@ -1,0 +1,37 @@
+# Watches google-adk only, once per branch: `main` follows ADK 2.x, `v1` ADK 1.x.
+# Each PR gets the `adk-release` label, which the release-analysis workflow
+# will key on. Dependabot reads this file from the default branch.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    target-branch: main
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: google-adk
+    ignore:
+      - dependency-name: google-adk
+        versions: [">=3"]
+    # Raise the lower bound in pyproject.toml, not just the lockfile.
+    versioning-strategy: increase
+    labels: [adk-release]
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "build(deps)"
+
+  - package-ecosystem: uv
+    directory: /
+    target-branch: v1
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: google-adk
+    ignore:
+      - dependency-name: google-adk
+        versions: [">=2"]
+    versioning-strategy: increase
+    labels: [adk-release]
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "build(deps)"
