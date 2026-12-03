@@ -37,6 +37,11 @@ lint: _check-uv
     cd {{ source_directory() }} && uv run ruff check src/
 
 # Run full test suite with coverage
+# Type-check code with ty
+[group('quality')]
+typecheck: _check-uv
+    cd {{ source_directory() }} && uv run ty check src/
+
 [group('quality')]
 test: _check-uv
     cd {{ source_directory() }}/src && uv run pytest --cov=app --cov-report=term-missing
