@@ -52,8 +52,8 @@ The prompt lives in a Jinja2 file with frontmatter, rendered once at import into
 - **Settings** are environment-driven Pydantic `BaseSettings`, validated at import, so a bad configuration fails at startup and not mid-conversation ([Configuration](../reference/configuration.md)). The `.env` file is only loaded outside Docker, so it cannot conflict with a container orchestrator's variables.
 - **Errors** form a small `AppError` hierarchy with HTTP statuses ([Errors](../reference/errors.md)). A tool wraps a service's `ValueError` as `ToolExecutionError`.
 - **Tool errors abort the run.** ADK propagates an exception raised by a tool, so a failing tool call (for example a division by zero) ends the request with HTTP 500 instead of reaching the model. Nothing in this template handles it; the ADK 2 template adds a plugin that returns the error to the model.
-- **`/health` is a custom endpoint** (`application.py`) because ADK 1.19 has none. Later 1.x releases (1.30 and 1.39 do) register their own `/health` and `/version`, and a route registered after ADK's is silently shadowed: if this branch is ever bumped past 1.19, remove the custom route.
-- **Sessions are kept in memory** (ADK 1.19's default when no session service is configured), so they are lost when the server restarts.
+- **`/health` and `/version` are ADK's own.** ADK 1.39 registers them, so the template defines no health route (ADK 1.19 had none, and an earlier version of this branch defined one).
+- **Session storage is ADK's default.** On ADK 1.39 `get_fast_api_app` keeps sessions in local `.adk` storage next to the agents when that directory is writable, and in memory on Cloud Run, Kubernetes or a read-only directory.
 
 ## Testing philosophy
 
