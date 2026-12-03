@@ -1,0 +1,50 @@
+name: Run agent
+description: >
+  Provider-agnostic agent step. Workflows call this action instead of a vendor
+  action, so switching the engine means editing this file only.
+inputs:
+  agent:
+    description: Engine to run. Only `claude` is implemented.
+    default: claude
+  prompt:
+    description: Full prompt text, already rendered.
+    required: true
+  allowed-tools:
+    description: Comma-separated tool allow-list, in Claude Code syntax.
+    required: true
+  model:
+    description: Model id. Empty keeps the engine default.
+    default: ""
+  api-key:
+    description: API key of the engine.
+    required: true
+  gh-token:
+    description: Token exported as GH_TOKEN so the agent's `gh` calls use it.
+    required: true
+  allowed-bots:
+    description: Comma-separated bot actors allowed to trigger the run.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Reject unknown engine
+      if: inputs.agent != 'claude'
+      shell: bash
+      run: |
+        echo "::error::Unknown agent '${{ inputs.agent }}'. Implement it in .github/actions/run-agent/action.yml."
+        exit 1
+
+    - name: Run Claude Code
+      if: inputs.agent == 'claude'
+      uses: anthropics/claude-code-action@v1
+      env:
+        GH_TOKEN: ${{ inputs.gh-token }}
+      with:
+        anthropic_api_key: ${{ inputs.api-key }}
+        github_token: ${{ inputs.gh-token }}
+        allowed_bots: ${{ inputs.allowed-bots }}
+        prompt: ${{ inputs.prompt }}
+        claude_args: >-
+          ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
+          --max-turns 25
+          --allowedTools "${{ inputs.allowed-tools }}"
