@@ -3,7 +3,6 @@
 import logging
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
 from google.adk.cli.fast_api import get_fast_api_app
 
 from app.config.settings import settings
@@ -24,24 +23,6 @@ def create_app() -> FastAPI:
     app.title = settings.APP_NAME
     app.description = settings.APP_DESCRIPTION
     app.version = settings.APP_VERSION
-
-    # Add custom health check endpoint
-    @app.get("/health", tags=["Health"], summary="Health Check")
-    async def health_check():
-        """
-        Health check endpoint for monitoring systems.
-
-        Returns:
-            JSONResponse: A simple JSON response with status "ok"
-        """
-        return JSONResponse(
-            content={
-                "status": "ok",
-                "app": settings.APP_NAME,
-                "version": settings.APP_VERSION,
-            },
-            status_code=200,
-        )
 
     logger.info(
         f"FastAPI application created: {settings.APP_NAME} v{settings.APP_VERSION}"
