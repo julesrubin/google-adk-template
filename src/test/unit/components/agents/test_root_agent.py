@@ -44,6 +44,7 @@ class TestRootAgent:
         from app.components.agents.root.agent import root_agent
 
         assert root_agent.instruction is not None
+        assert isinstance(root_agent.instruction, str)
         assert len(root_agent.instruction) > 0
 
     def should_have_calculate_tool(self):
@@ -128,5 +129,6 @@ class TestRootAgentInstruction:
         from app.components.agents.root.agent import root_agent
 
         # Instruction should contain content from agent_instruction.j2
+        assert isinstance(root_agent.instruction, str)
         instruction = root_agent.instruction.lower()
         assert "assistant" in instruction or "ai" in instruction

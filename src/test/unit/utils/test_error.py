@@ -93,7 +93,7 @@ class TestAppError:
         """Test unmapped error codes default to 500."""
         # Create error with code not in HTTP_STATUS_CODES
         error = AppError(ErrorCode.GENERIC_ERROR)
-        error.error_code = type("obj", (object,), {"name": "UNKNOWN"})()
+        error.error_code = type("obj", (object,), {"name": "UNKNOWN"})()  # ty: ignore[invalid-assignment]
 
         # Should fall back to 500
         new_error = AppError(ErrorCode.GENERIC_ERROR)

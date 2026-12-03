@@ -106,7 +106,7 @@ class TestGetCurrentTimeTool:
 
     def should_work_without_tool_context(self):
         """Test get_current_time when tool_context is None."""
-        result = get_current_time(timezone="UTC", tool_context=None)
+        result = get_current_time(timezone="UTC")
 
         assert result["timezone"] == "UTC"
         assert "timestamp" in result
