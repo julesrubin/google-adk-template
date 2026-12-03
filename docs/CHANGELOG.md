@@ -8,6 +8,15 @@ What changed in this template, which ADK behaviours matter when upgrading, and h
 
 The template now lives in one repository with two branches: `main` (ADK 2, this history) and `v1` (ADK 1, frozen on `google-adk>=1.19.0`, tagged `v1.0.0`). The ADK 2 history is replayed on top of the ADK 1 history, so `git log` shows the v1 template followed by its rework. The package is `adk-agent-template` on both branches (`2.0.0` here). Both versions share one documentation layout, with a page comparing them: [ADK 1 vs ADK 2](explanation/adk1-vs-adk2.md).
 
+## ADK 2.15 update
+
+Bumped to `google-adk>=2.15.1,<3` (lock on 2.15.1). Nothing in the template had to change in code.
+
+| Area | Change |
+|---|---|
+| Pin | `google-adk>=2.15.1,<3` |
+| Verified | `just pre-commit`: ruff, ty and 157 offline tests pass. No real-Gemini session was run for this bump |
+
 ## ADK 2.14 update
 
 Bumped to `google-adk>=2.14.0,<3`. Nothing in the template had to change in code.

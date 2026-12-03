@@ -1,6 +1,6 @@
 # Contributing to Google ADK Template
 
-Thank you for your interest in contributing! This is the **ADK 2** template (`main`, `google-adk>=2.14,<3`). The ADK 1 template lives on the `v1` branch; see [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
+Thank you for your interest in contributing! This is the **ADK 2** template (`main`, `google-adk>=2.15.1,<3`). The ADK 1 template lives on the `v1` branch; see [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
 
 ## Ground rules
 

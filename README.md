@@ -19,7 +19,7 @@
 
 Production-ready template for building Google ADK 2.x agents. Opinionated around **graph workflows**, **collaborative agents with modes**, **typed schemas**, **two-part prompts** (static + dynamic) and **conversation guardrails**.
 
-> Targets **google-adk 2.14** (`>=2.14,<3`). Compaction and resumability are off by default. If something fails to import, check <https://adk.dev/api-reference/python/> or the installed package.
+> Targets **google-adk 2.15** (`>=2.15.1,<3`). Compaction and resumability are off by default. If something fails to import, check <https://adk.dev/api-reference/python/> or the installed package.
 
 ## Versions
 
@@ -27,7 +27,7 @@ This repository keeps two versions of the template, the way ADK keeps 1.x and 2.
 
 | Branch | ADK | Status |
 |---|---|---|
-| **`main`** (this branch) | 2.x (`google-adk>=2.14,<3`) | Default; all new work |
+| **`main`** (this branch) | 2.x (`google-adk>=2.15.1,<3`) | Default; all new work |
 | [`v1`](https://github.com/julesrubin/google-adk-template/tree/v1) | 1.x, frozen on `google-adk>=1.19.0` | Maintenance only |
 
 New projects should start from `main`. To start from ADK 1, use "Use this template" with *Include all branches*, or `git checkout v1`. What the two share and how they differ: [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).

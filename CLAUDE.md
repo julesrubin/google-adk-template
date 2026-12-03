@@ -4,7 +4,7 @@ Guidance for Claude Code working on this ADK 2.x agent template. Keep this file 
 
 ## Project overview
 
-Production-ready template for **Google ADK 2.x** agents (targets **google-adk 2.14**, `>=2.14,<3`): a graph `Workflow` as root, subagent modes (`task`, `single_turn`, `chat`), function nodes emitting typed `Event`s, Pydantic schemas on every structured boundary, two-part prompts, and an `App` carrying opt-in cross-cutting features. The demo domain (calculator + time) is deliberately simple so the structural patterns stay in focus.
+Production-ready template for **Google ADK 2.x** agents (targets **google-adk 2.15**, `>=2.15.1,<3`): a graph `Workflow` as root, subagent modes (`task`, `single_turn`, `chat`), function nodes emitting typed `Event`s, Pydantic schemas on every structured boundary, two-part prompts, and an `App` carrying opt-in cross-cutting features. The demo domain (calculator + time) is deliberately simple so the structural patterns stay in focus.
 
 When imports or signatures don't match, check <https://adk.dev/api-reference/python/> or the **installed package** rather than patching around the error: this template was written against the installed code, and ADK docs on `main` can be ahead of the release.
 
@@ -63,4 +63,4 @@ When you change behaviour, update the page in its category and add a CHANGELOG l
 
 ## MCP usage
 
-Use Context7 for ADK docs lookup, and always verify 2.x specifics against the installed package (this template targets 2.14), since training data may predate them.
+Use Context7 for ADK docs lookup, and always verify 2.x specifics against the installed package (this template targets 2.15), since training data may predate them.
