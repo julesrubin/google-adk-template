@@ -1,82 +1,44 @@
 # Contributing to Google ADK Template
 
-Thank you for your interest in contributing to the Google ADK Template! This document provides guidelines for contributing to this project.
+Thank you for your interest in contributing! This is the **ADK 1** branch (`v1`) of the template, frozen on `google-adk>=1.19.0`. The ADK 2 template lives on `main`; see [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
 
-## Development Setup
+## Ground rules
 
-### Prerequisites
+1. **Verify ADK API calls** against ADK 1.19 (the installed package) before submitting. Features of ADK 2 (agent modes, graph workflows, Jinja2-rendered instructions) do not exist here.
+2. **Preserve the layering.** `services/` must not import `google.adk`; tools are the only ADK adapter over services; `config/` imports nothing from `services/` or `components/` ([Project structure](docs/reference/project-structure.md#layers)).
+3. **Keep this branch frozen.** Only fixes that also apply to ADK 1.x land here, and dependency versions stay as they are; bumping ADK is decided separately.
+4. **The exported agent variable is always `root_agent`**, whatever the agent folder is called.
+5. **Prompts live in `instructions/templates/`**, never inline in Python. Mind identifier-like braces in a prompt: ADK treats them as session-state placeholders ([Prompt templates](docs/reference/prompt-templates.md)).
+6. **Never log user data at INFO** in new code (tool argument values, message text). The shipped `log_before_tool` callback logs arguments at INFO and is a known exception.
+7. **Tests are required** for services, tools, callbacks and agents, and coverage stays at or above 83%. Tests never call a real model ([Testing](docs/reference/testing.md)).
 
-- Python 3.12+
-- [UV package manager](https://github.com/astral-sh/uv)
-- [Just command runner](https://github.com/casey/just)
-- Google Cloud Project with Vertex AI enabled
+## Branches
 
-### Installation
+This repository keeps two versions of the template ([ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md)):
 
-```bash
-# Clone your fork
-git clone https://github.com/YOUR_USERNAME/google-adk-template.git
-cd google-adk-template
+- **`main`** is ADK 2 and takes all new work.
+- **`v1`** is ADK 1, frozen on `google-adk>=1.19.0`. It only gets fixes that also apply to ADK 1.x.
+- A fix that applies to both is made on `main` first, then **backported with a cherry-pick PR that targets `v1`**.
+- **Never merge `v1` into `main`** (or the reverse): the two histories are meant to stay separate, as in `google/adk-python`.
+- A documentation page that exists on both branches is changed on both, and a page that is shared word for word (the [comparison page](docs/explanation/adk1-vs-adk2.md)) stays identical.
 
-# Install dependencies
-just install
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your GCP project details
-```
-
-## Development Workflow
-
-### Code Quality Standards
-
-This project maintains high code quality standards. All contributions must:
-
-1. **Pass all quality checks**: Run `just pre-commit` before committing
-2. **Maintain test coverage**: Keep coverage at or above 83%
-3. **Follow code style**: Use `just format` to format code
-4. **Pass linting**: Use `just lint` to check for issues
-
-### Available Commands
+## Development loop
 
 ```bash
-just install      # Install dependencies
-just api          # Run API server (development mode)
-just format       # Format code with ruff
-just lint         # Lint code with ruff
-just test         # Run tests with coverage
-just pre-commit   # Run all quality checks (format + lint + test)
-just build        # Build Docker image
-just run          # Run Docker container
+just install       # uv sync
+just format        # ruff format
+just lint          # ruff check
+just test          # pytest + coverage (no network)
+just pre-commit    # all of the above, required before opening a PR
 ```
 
-### Making Changes
+## How to add things
 
-1. **Create a feature branch**:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
+See the [how-to guides](docs/README.md#how-to-guides): tool, prompt, callback, second agent.
 
-2. **Make your changes**:
-   - Follow the existing code style and architecture patterns
-   - Keep changes focused and atomic
-   - Write clear, descriptive commit messages
+## Documentation
 
-3. **Test your changes**:
-   ```bash
-   just test
-   ```
-
-4. **Run quality checks**:
-   ```bash
-   just pre-commit
-   ```
-
-5. **Commit your changes**:
-   ```bash
-   git add .
-   git commit -m "feat: add your feature description"
-   ```
+Docs follow [Diátaxis](https://diataxis.fr/): put a page where its **reader's need** places it (tutorial, how-to, reference or explanation), keep each fact in one place, and link instead of repeating. A page that exists on both branches links to its counterpart on its first line.
 
 ## Commit Message Guidelines
 
@@ -100,9 +62,9 @@ test: add integration tests for time service
 
 ## Pull Request Process
 
-1. **Update documentation**: If your changes affect functionality, update relevant docs
+1. **Update documentation**: if your changes affect functionality, update the relevant docs page, and its counterpart on the other branch when the page exists on both.
 
-2. **Ensure CI passes**: All GitHub Actions workflows must pass:
+2. **Ensure CI passes**: all GitHub Actions workflows must pass:
    - Tests workflow
    - Linting workflow
    - Docker build workflow
@@ -113,95 +75,17 @@ test: add integration tests for time service
    - How has it been tested?
    - Any breaking changes?
 
-4. **Link related issues**: Reference any related issues in the PR description
+   Pull requests are squash-merged: the PR title becomes the commit subject, so write it as a Conventional Commit (see above).
 
-5. **Request review**: Wait for maintainer review and address feedback
+4. **Link related issues**: reference any related issues in the PR description.
 
-## Architecture Guidelines
+5. **Request review**: wait for maintainer review and address feedback.
 
-This template follows specific architectural patterns. Please maintain consistency:
+### Checklist
 
-### Hexagonal Architecture
-
-- **Services Layer** (`services/`): Pure Python business logic, no ADK dependencies
-- **Tools Layer** (`components/tools/custom/`): Thin ADK wrappers that call services
-- **Agents Layer** (`components/agents/`): Agent definitions with tools and callbacks
-- **Config Layer** (`config/`): Environment-driven configuration
-
-### Adding New Components
-
-#### Adding a New Tool
-
-1. **Create service** (if logic is reusable):
-   ```python
-   # services/my_service.py
-   def process_data(data: dict) -> dict:
-       """Pure Python logic - no ADK dependencies."""
-       return {"processed": data}
-   ```
-
-2. **Create tool**:
-   ```python
-   # components/tools/custom/my_tool.py
-   from google.adk.tools import ToolContext
-   from app.services.my_service import process_data
-
-   async def my_tool(data: dict, tool_context: ToolContext) -> dict:
-       """Thin ADK wrapper."""
-       return process_data(data)
-   ```
-
-3. **Add tests**:
-   ```python
-   # test/unit/services/test_my_service.py
-   def test_process_data():
-       result = process_data({"input": "test"})
-       assert result["processed"] == {"input": "test"}
-   ```
-
-4. **Update agent** to include the new tool
-
-#### Adding a New Agent
-
-1. Create folder: `components/agents/my_agent/`
-2. Create `agent.py` with variable matching folder name
-3. Export agent: `my_agent = LlmAgent(...)`
-4. Add tests in `test/unit/components/agents/`
-
-## Testing Guidelines
-
-### Test Coverage Requirements
-
-- Maintain overall coverage at or above 83%
-- All new code should be tested
-- Write both unit and integration tests
-
-### Test Organization
-
-```
-test/
-├── unit/
-│   ├── services/           # Service layer tests (fast)
-│   ├── components/         # Tool and agent tests
-│   └── utils/              # Utility tests
-└── conftest.py             # Test fixtures
-```
-
-### Running Tests
-
-```bash
-# Run all tests
-just test
-
-# Run specific test file
-uv run pytest test/unit/services/test_calculator_service.py
-
-# Run with verbose output
-uv run pytest -v
-
-# Run with coverage report
-uv run pytest --cov=app --cov-report=html
-```
+- [ ] `just pre-commit` passes locally
+- [ ] New behaviour has tests, and coverage stays at or above 83%
+- [ ] The relevant docs page is updated in its category, and the [docs index](docs/README.md) lists any new page
 
 ## Reporting Issues
 
