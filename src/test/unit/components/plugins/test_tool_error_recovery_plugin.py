@@ -28,4 +28,4 @@ class TestToolErrorRecoveryPlugin:
         assert await _on_error(RuntimeError("bug")) is None
 
     async def should_let_cancellations_propagate(self):
-        assert await _on_error(asyncio.CancelledError()) is None
+        assert await _on_error(asyncio.CancelledError()) is None  # ty: ignore[invalid-argument-type]
