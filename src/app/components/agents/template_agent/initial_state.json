@@ -1,0 +1,5 @@
+{
+  "user:name": "Axel",
+  "user:pets": ["Ada", "Spooky"],
+  "user:timezone": "Europe/Paris"
+}

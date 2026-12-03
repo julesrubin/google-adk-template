@@ -1,116 +1,56 @@
-"""Unit tests for tool-level callbacks."""
+"""Tests for the agent-specific tool callbacks."""
 
+import logging
 from unittest.mock import MagicMock
 
-from app.components.callbacks.tool_callbacks import log_after_tool, log_before_tool
+from app.components.callbacks.tool_callbacks import log_calculation
 
 
-class TestLogBeforeTool:
-    """Tests for log_before_tool callback."""
+def _tool(name: str) -> MagicMock:
+    tool = MagicMock()
+    tool.name = name
+    return tool
 
-    def should_return_none_to_proceed_with_execution(self):
-        """Test callback returns None to continue execution."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {"param": "value"}
-        tool_context = MagicMock()
 
-        result = log_before_tool(tool, args, tool_context)
-
+class TestLogCalculation:
+    def should_log_the_operation_and_let_the_tool_run(self, mock_tool_context, caplog):
+        mock_tool_context.agent_name = "calculator_agent"
+        with caplog.at_level(logging.INFO):
+            result = log_calculation(
+                _tool("calculate"),
+                {"operation": "add", "a": 2, "b": 3},
+                mock_tool_context,
+            )
         assert result is None
+        assert "[agent:calculator_agent] operation: add" in caplog.text
 
-    def should_accept_tool_with_name(self):
-        """Test callback accepts tool object."""
-        tool = MagicMock()
-        tool.name = "calculate"
-        args = {"a": 5, "b": 3}
-        tool_context = MagicMock()
+    def should_keep_operands_out_of_info_logs(self, mock_tool_context, caplog):
+        mock_tool_context.agent_name = "calculator_agent"
+        with caplog.at_level(logging.INFO):
+            log_calculation(
+                _tool("calculate"),
+                {"operation": "add", "a": 4242, "b": 7},
+                mock_tool_context,
+            )
+        assert "4242" not in caplog.text
 
-        # Should not raise
-        log_before_tool(tool, args, tool_context)
+    def should_log_operands_at_debug(self, mock_tool_context, caplog):
+        mock_tool_context.agent_name = "calculator_agent"
+        with caplog.at_level(logging.DEBUG):
+            log_calculation(
+                _tool("calculate"),
+                {"operation": "add", "a": 4242, "b": 7},
+                mock_tool_context,
+            )
+        assert "4242" in caplog.text
 
-    def should_accept_empty_args_dict(self):
-        """Test callback handles empty args."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {}
-        tool_context = MagicMock()
-
-        result = log_before_tool(tool, args, tool_context)
-
-        assert result is None
-
-    def should_accept_complex_args(self):
-        """Test callback handles complex argument structures."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {"nested": {"key": "value"}, "list": [1, 2, 3], "number": 42}
-        tool_context = MagicMock()
-
-        result = log_before_tool(tool, args, tool_context)
-
-        assert result is None
-
-
-class TestLogAfterTool:
-    """Tests for log_after_tool callback."""
-
-    def should_return_none_to_use_original_response(self):
-        """Test callback returns None to use original response."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {"param": "value"}
-        tool_context = MagicMock()
-        tool_response = {"result": "success"}
-
-        result = log_after_tool(tool, args, tool_context, tool_response)
-
-        assert result is None
-
-    def should_accept_tool_response(self):
-        """Test callback accepts tool response."""
-        tool = MagicMock()
-        tool.name = "calculate"
-        args = {"a": 5, "b": 3}
-        tool_context = MagicMock()
-        tool_response = {"result": 8}
-
-        # Should not raise
-        log_after_tool(tool, args, tool_context, tool_response)
-
-    def should_handle_empty_response(self):
-        """Test callback handles empty response."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {}
-        tool_context = MagicMock()
-        tool_response = {}
-
-        result = log_after_tool(tool, args, tool_context, tool_response)
-
-        assert result is None
-
-    def should_handle_complex_response(self):
-        """Test callback handles complex response structures."""
-        tool = MagicMock()
-        tool.name = "test_tool"
-        args = {"param": "value"}
-        tool_context = MagicMock()
-        tool_response = {"result": {"nested": "data"}, "metadata": {"count": 5}}
-
-        result = log_after_tool(tool, args, tool_context, tool_response)
-
-        assert result is None
-
-    def should_accept_all_required_parameters(self):
-        """Test callback signature accepts all parameters."""
-        tool = MagicMock()
-        tool.name = "test"
-        args = {}
-        tool_context = MagicMock()
-        response = {}
-
-        # Should accept all 4 parameters
-        result = log_after_tool(tool, args, tool_context, response)
-
-        assert result is None
+    def should_ignore_other_tools_such_as_finish_task(self, mock_tool_context, caplog):
+        mock_tool_context.agent_name = "calculator_agent"
+        with caplog.at_level(logging.DEBUG):
+            assert (
+                log_calculation(
+                    _tool("finish_task"), {"answer": "5"}, mock_tool_context
+                )
+                is None
+            )
+        assert caplog.text == ""

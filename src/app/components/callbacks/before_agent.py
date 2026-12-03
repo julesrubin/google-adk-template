@@ -1,26 +1,19 @@
-"""
-Before-agent callback examples.
+"""Before-agent callbacks: agent-specific hooks that run before an agent starts.
 
-These callbacks are executed before agent execution begins.
-Use cases:
-- Log agent execution start
-- Initialize state
-- Validate prerequisites
+Whole-app logging (every agent, every tool) lives in the plugin; callbacks only
+log what a single agent knows, tagged ``[agent:<name>]``.
 """
 
 import logging
 
 from google.adk.agents.callback_context import CallbackContext
 
+from app.config.constants import DEFAULT_TIMEZONE
+
 logger = logging.getLogger(__name__)
 
 
-def log_agent_start(callback_context: CallbackContext) -> None:
-    """
-    Log when agent execution starts.
-
-    Args:
-        callback_context: ADK callback context
-    """
-    agent_name = callback_context.agent_name
-    logger.info(f"Agent '{agent_name}' execution starting")
+def log_user_timezone(callback_context: CallbackContext) -> None:
+    """``time_agent``: log which timezone the agent will default to."""
+    timezone = callback_context.state.get("user:timezone") or DEFAULT_TIMEZONE
+    logger.info(f"[agent:{callback_context.agent_name}] default timezone: {timezone}")

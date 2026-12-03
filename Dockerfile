@@ -1,4 +1,4 @@
-# Multi-stage Docker build for ADK agent
+# Multi-stage Docker build for ADK 2.0 agent template
 # =============================================================================
 # Stage 1: Base
 # =============================================================================
@@ -61,8 +61,9 @@ RUN chmod +x start_server.sh
 
 USER app
 
-# Add virtualenv to PATH
-ENV PATH="/app/.venv/bin:$PATH"
+# Add virtualenv to PATH and mark runtime as containerised (skips .env loading)
+ENV PATH="/app/.venv/bin:$PATH" \
+    DOCKER_ENV=1
 
 # Expose port
 EXPOSE 8000

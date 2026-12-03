@@ -1,4 +1,4 @@
-"""ADK tool wrappers for custom Python functions."""
+"""ADK tool wrappers around the pure-Python services."""
 
 import logging
 from typing import Optional
@@ -14,44 +14,20 @@ logger = logging.getLogger(__name__)
 
 
 def calculate(
-    operation: Operation,
+    operation: str,
     a: float,
     b: float,
     tool_context: ToolContext,
 ) -> dict:
-    """
-    ADK tool wrapper for calculator service.
+    """Thin ADK adapter around :func:`calculator_client.calculate`.
 
-    This is a thin adapter that:
-    - Provides async interface for ADK
-    - Handles ADK-specific context
-    - Wraps service exceptions as ToolExecutionError
-    - Uses Operation enum for type safety
-
-    Args:
-        operation: Mathematical operation (Operation.ADD, .SUBTRACT, .MULTIPLY, .DIVIDE)
-        a: First number
-        b: Second number
-        tool_context: ADK tool context (automatically provided)
-
-    Returns:
-        dict: Calculation result from service
-
-    Raises:
-        ToolExecutionError: If calculation fails
+    Converts the incoming string to an :class:`Operation` enum, delegates to
+    the service, and wraps service errors as :class:`ToolExecutionError`.
     """
     logger.info(f"Calculate tool called: {operation}({a}, {b})")
-
     try:
-        # Convert string to Operation enum
-        operation_enum = Operation(operation)
-
-        # Call business logic client
-        result = calculator_client.calculate(operation_enum, a, b)
-        return result
-
+        return calculator_client.calculate(Operation(operation), a, b)
     except ValueError as e:
-        # Wrap service errors as ToolExecutionError
         raise ToolExecutionError(
             message=str(e),
             details={"operation": operation, "a": a, "b": b},
@@ -62,28 +38,16 @@ def get_current_time(
     timezone: Optional[str] = None,
     tool_context: ToolContext = None,
 ) -> dict:
-    """
-    ADK tool wrapper for time service.
-
-    Args:
-        timezone: Optional timezone name
-        tool_context: ADK tool context (optional)
-
-    Returns:
-        dict: Current time information from service
-    """
+    """Thin ADK adapter around :func:`time_client.get_current_time_info`."""
     logger.info(f"Get current time tool called: {timezone or 'UTC'}")
+    try:
+        return time_client.get_current_time_info(timezone)
+    except ValueError as e:
+        raise ToolExecutionError(
+            message=str(e),
+            details={"timezone": timezone},
+        ) from e
 
-    # Call business logic client
-    result = time_client.get_current_time_info(timezone)
-    return result
 
-
-# ADK Tool definitions
-calculate_tool = FunctionTool(
-    func=calculate,
-)
-
-get_current_time_tool = FunctionTool(
-    func=get_current_time,
-)
+calculate_tool = FunctionTool(func=calculate)
+get_current_time_tool = FunctionTool(func=get_current_time)

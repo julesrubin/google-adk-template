@@ -1,10 +1,8 @@
 #!/usr/bin/env -S just --justfile
-# ADK Agent Template
+# ADK 2.0 Agent Template
 
-# Load environment variables from .env file
 set dotenv-load
 
-# Internal helper to check UV is available
 _check-uv:
     #!/usr/bin/env bash
     if ! command -v uv &> /dev/null; then
@@ -19,7 +17,7 @@ install: _check-uv
     echo "Installing dependencies with UV..."
     cd {{ source_directory() }} && uv sync
 
-# Launch agent as API server
+# Launch agent as API server (dev mode with hot reload)
 [group('run')]
 api: _check-uv
     cd {{ source_directory() }}/src && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -56,7 +54,7 @@ build:
 [group('docker')]
 run:
     cd {{ source_directory() }} && docker run -p 8000:8000 \
-        -e GOOGLE_GENAI_USE_VERTEXAI="${GOOGLE_GENAI_USE_VERTEXAI}" \
+        -e GOOGLE_GENAI_USE_ENTERPRISE="${GOOGLE_GENAI_USE_ENTERPRISE}" \
         -e GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
         -e GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION}" \
         adk-agent-template:latest local

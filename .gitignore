@@ -24,7 +24,7 @@ wheels/
 venv/
 ENV/
 env/
-.venv
+.venv/
 
 # UV
 .uv/
@@ -46,6 +46,7 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
+coverage.xml
 .tox/
 .reports/
 
@@ -64,6 +65,9 @@ dmypy.json
 # Ruff
 .ruff_cache/
 
+# Complexipy
+.complexipy*
+
 # Docker
 *.pid
 *.seed
@@ -73,3 +77,6 @@ dmypy.json
 *.tmp
 temp/
 tmp/
+
+# ADK local runtime storage (sessions, artifacts)
+.adk/

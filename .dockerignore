@@ -1,6 +1,6 @@
 # Python
-__pycache__/
-*.py[cod]
+**/__pycache__/
+**/*.py[cod]
 *$py.class
 *.so
 
@@ -53,3 +53,6 @@ tmp/
 # Development files
 justfile
 .editorconfig
+
+# ADK local runtime storage (sessions, artifacts)
+**/.adk/

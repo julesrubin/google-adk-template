@@ -15,164 +15,89 @@
 
 ---
 
-<p align="center">Production-ready template for building Google ADK agents with clean architecture and best practices.
-    <br>
-</p>
+# ADK 2.0 Agent Template
 
-## 📝 Table of Contents
+Production-ready template for building Google ADK 2.x agents. Opinionated around **graph workflows**, **collaborative agents with modes**, **typed schemas**, **two-part prompts** (static + dynamic) and **conversation guardrails**.
 
-- [📝 Table of Contents](#-table-of-contents)
-- [🧐 About ](#-about-)
-- [🏁 Getting Started ](#-getting-started-)
-  - [Prerequisites](#prerequisites)
-  - [Installing](#installing)
-  - [Running](#running)
-- [🎈 Usage ](#-usage-)
-  - [Basic Agent Structure](#basic-agent-structure)
-  - [Services Layer Pattern](#services-layer-pattern)
-- [🔧 Running Tests ](#-running-tests-)
-- [🚀 Deployment ](#-deployment-)
-  - [Docker](#docker)
-- [⛏️ Built Using ](#️-built-using-)
-- [📚 Documentation ](#-documentation-)
-- [✍️ Authors ](#️-authors-)
-- [Project Structure](#project-structure)
+> Targets **google-adk 2.14** (`>=2.14,<3`). Compaction and resumability are off by default. If something fails to import, check <https://adk.dev/api-reference/python/> or the installed package.
 
-## 🧐 About <a name = "about"></a>
+## Versions
 
-This template provides a well-architected foundation for building Google ADK (Agent Development Kit) agents. It demonstrates clean separation between business logic and framework adapters, comprehensive error handling, and production-ready patterns.
+This repository keeps two versions of the template, the way ADK keeps 1.x and 2.x side by side:
 
-**Key Features:**
-- Clean hexagonal architecture with services layer
-- Type-safe operations using enums
-- Comprehensive testing with 83% coverage
-- Docker deployment support
-- Environment-driven configuration
+| Branch | ADK | Status |
+|---|---|---|
+| **`main`** (this branch) | 2.x (`google-adk>=2.14,<3`) | Default; all new work |
+| [`v1`](https://github.com/julesrubin/google-adk-template/tree/v1) | 1.x, frozen on `google-adk>=1.19.0` | Maintenance only |
 
-## 🏁 Getting Started <a name = "getting_started"></a>
+New projects should start from `main`. To start from ADK 1, use "Use this template" with *Include all branches*, or `git checkout v1`. What the two share and how they differ: [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md).
 
-### Prerequisites
+## What this template demonstrates
 
-- Python 3.12+
-- [UV package manager](https://github.com/astral-sh/uv)
-- Google Cloud Project with Vertex AI enabled
+The sample agent routes a user request through a small graph:
 
-### Installing
+```
+START
+  │
+  ▼
+capture_request  (function node → saves the user text in state)
+  │
+  ├── "empty"     → apology        (blank message: no LLM call)
+  └── "has_text"
+        │
+        ▼
+      classifier   (LlmAgent, mode=single_turn → category)
+        │
+        ▼
+      dispatcher   (function node → Event(route=category))
+        │
+        ├── "math"        → calculator_agent  (LlmAgent, mode=task, calculate tool)
+        ├── "time"        → time_agent        (LlmAgent, mode=task, time tool + skill)
+        └── DEFAULT_ROUTE → apology           (function node)
+        │
+        ▼
+      formatter    (function node → final user-facing message)
+```
+
+Around the graph, the `App` carries whole-app plugins (tool-error recovery, turn and token limits) and opt-in context caching, compaction and resumability; each agent has its own callbacks.
+
+## Quick start
 
 ```bash
-# Install dependencies
-uv sync
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your GCP project details
+just install
+cp .env.example .env      # set GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION=global
+just api                  # FastAPI + ADK dev UI at http://127.0.0.1:8000
+just test                 # no network: scripted fake model
+just build && just run    # Docker
 ```
 
-Required environment variables:
-```bash
-GOOGLE_GENAI_USE_VERTEXAI=true
-GOOGLE_CLOUD_PROJECT=your-gcp-project
-GOOGLE_CLOUD_LOCATION=us-central1
-```
+New here? Follow the [getting-started tutorial](docs/tutorials/getting-started.md). Every environment variable is in [Configuration](docs/reference/configuration.md); `/health` and `/version` are provided by ADK.
 
-### Running
+## Documentation
 
-```bash
-cd src
-uv run uvicorn app.main:app --reload
-```
+The docs follow the [Diátaxis](https://diataxis.fr/) method; see the [documentation index](docs/README.md).
 
-Access the agent:
-- Web UI: http://localhost:8000
-- API Docs: http://localhost:8000/docs
-- Health: http://localhost:8000/health
+| You want to… | Read |
+|---|---|
+| Learn by doing | [Tutorial: getting started](docs/tutorials/getting-started.md) |
+| Do a task (add an agent, a tool, a prompt, a plugin…) | [How-to guides](docs/README.md#how-to-guides) |
+| Look something up (settings, structure, rules, errors, tests) | [Reference](docs/README.md#reference) |
+| Understand the design | [Explanation](docs/README.md#explanation) |
+| Compare ADK 1 and ADK 2 | [ADK 1 vs ADK 2](docs/explanation/adk1-vs-adk2.md) |
+| See what changed | [Changelog](docs/CHANGELOG.md) |
+| Contribute | [CONTRIBUTING](CONTRIBUTING.md) |
 
-## 🎈 Usage <a name="usage"></a>
+## Known limitations of the demo
 
-### Basic Agent Structure
+- **Sessions live in a local SQLite file** (`components/agents/<agent>/.adk/session.db`, git-ignored): fine for development, ephemeral in containers and not shared between replicas. Configure ADK's session/artifact service URIs before deploying for real.
+- **The dev web UI is always enabled** (`web=True` in `application.py`).
+- **Follow-up messages are classified in isolation**: see [About workflow patterns](docs/explanation/choosing-workflow-patterns.md#known-limitations-of-the-demo-graph).
 
-```python
-# components/agents/root/agent.py
-root_agent = LlmAgent(
-    name=settings.AGENT_NAME,
-    model=settings.MODEL,
-    instruction=SINGLE_AGENT_INSTRUCTION,
-    tools=[calculate_tool, get_current_time_tool],
-    before_agent_callback=log_agent_start,
-    after_agent_callback=log_agent_end,
-)
-```
+## Authors
 
-### Services Layer Pattern
+- Jules Rubin: original template (ADK 1)
+- Valentin Cordonnier: ADK 2 template
 
-Separate business logic from ADK adapters:
+## Built on
 
-```python
-# services/calculator_service.py (Pure Python)
-def calculate(operation: Operation, a: float, b: float) -> dict:
-    return {"result": operations[operation](a, b)}
-
-# tools/custom/example_tool.py (ADK Adapter)
-def calculate(operation: Operation, a: float, b: float, tool_context: ToolContext):
-    return calculator_client.calculate(operation, a, b)
-```
-
-## 🔧 Running Tests <a name = "tests"></a>
-
-```bash
-# Run all tests with coverage
-just test
-
-# Or using uv directly
-uv run pytest --cov=app
-```
-
-All 159 tests pass with 83% coverage.
-
-## 🚀 Deployment <a name = "deployment"></a>
-
-### Docker
-
-```bash
-# Build image
-docker build -t adk-agent-template .
-
-# Run container
-docker run -p 8000:8000 \
-  -e GOOGLE_GENAI_USE_VERTEXAI=true \
-  -e GOOGLE_CLOUD_PROJECT=your-project \
-  -e GOOGLE_CLOUD_LOCATION=us-central1 \
-  adk-agent-template
-```
-
-## ⛏️ Built Using <a name = "built_using"></a>
-
-- [Google ADK](https://github.com/google/adk) - Agent Development Kit
-- [FastAPI](https://fastapi.tiangolo.com/) - Web Framework
-- [Pydantic](https://pydantic.dev/) - Data Validation
-- [Uvicorn](https://www.uvicorn.org/) - ASGI Server
-- [Pytest](https://pytest.org/) - Testing Framework
-
-## 📚 Documentation <a name = "documentation"></a>
-
-- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** - Architecture decisions and patterns
-- **[SERVICES_VS_TOOLS.md](docs/SERVICES_VS_TOOLS.md)** - Hexagonal architecture pattern
-- **[TOOL_GUIDELINES.md](docs/TOOL_GUIDELINES.md)** - MCP vs custom tools guide
-
-## ✍️ Authors <a name = "authors"></a>
-
-- Jules Rubin
-
-## Project Structure
-
-```
-src/app/
-├── components/
-│   ├── agents/          # Agent definitions
-│   ├── tools/           # Tool implementations
-│   └── callbacks/       # Lifecycle hooks
-├── services/            # Business logic (framework-independent)
-├── config/              # Configuration and constants
-├── instructions/        # Jinja2 templates
-└── utils/              # Error handling and logging
-```
+[Google ADK 2.x](https://adk.dev/) · [FastAPI](https://fastapi.tiangolo.com/) · [Pydantic](https://pydantic.dev/) · [Uvicorn/Gunicorn](https://www.uvicorn.org/) · [Pytest](https://pytest.org/)
