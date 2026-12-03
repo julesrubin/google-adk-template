@@ -1,9 +1,10 @@
 name: ADK release analysis
 
-# When Dependabot bumps google-adk on main (PR labelled adk-release + v2), an
-# agent reads the release notes and opens issues for features the template could
-# demonstrate. Run it by hand (workflow_dispatch) to try the prompt: dry run is
-# on by default and creates nothing.
+# When Dependabot bumps google-adk on main (PR labelled adk-release + v2), the
+# /adk-release-analysis skill (.claude/skills) reads the release notes and opens
+# issues for features the template could demonstrate. The same skill runs
+# locally: `/adk-release-analysis 2.15.1 2.14.0`. Run this workflow by hand
+# (workflow_dispatch) to try it: dry run is on by default and creates nothing.
 
 on:
   pull_request:
@@ -99,32 +100,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os, pathlib, uuid
+          import os, uuid
           pr = os.environ["PR"]
           dry = os.environ["DRY_RUN"] == "true"
-          read = ("Read,Grep,Glob,Bash(gh api repos/google/adk-python/releases:*),"
-                  "Bash(gh issue list:*)")
-          if dry:
-              mode = "dry run"
-              action = ("This is a dry run: do NOT create issues or comments. Print each "
-                        "proposal in full, exactly as the issue would read.")
-              tools = read
-          else:
-              mode = "live"
-              action = "Create each issue with `gh issue create` (labels `adk-feature` and `v2`)."
-              tools = read + ",Bash(gh issue create:*)"
+          tools = ("Skill,Read,Grep,Glob,Bash(gh api repos/google/adk-python/releases*),"
+                   "Bash(gh issue list:*)")
+          args = f"{os.environ['TO']} {os.environ['FROM']}"
+          if not dry:
+              args += " --create"
+              tools += ",Bash(gh issue create:*)"
               if pr:
-                  action += (f" Then post one comment on PR #{pr} with `gh pr comment {pr}` "
-                             "listing the issue links, or saying that nothing was proposed.")
+                  args += f" --pr {pr}"
                   tools += ",Bash(gh pr comment:*)"
-          text = pathlib.Path(".github/adk-watch/prompt.md").read_text()
-          for key, value in {"FROM": os.environ["FROM"], "TO": os.environ["TO"],
-                             "PR": pr or "none", "MODE": mode, "ACTION": action}.items():
-              text = text.replace("{{" + key + "}}", value)
           delim = "EOF_" + uuid.uuid4().hex
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"tools={tools}\n")
-              out.write(f"text<<{delim}\n{text}\n{delim}\n")
+              out.write(f"text<<{delim}\n/adk-release-analysis {args}\n{delim}\n")
           PY
 
       - name: Analyse release notes
